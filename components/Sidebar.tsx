@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, Phone, Calendar, Sun, ScanSearch, Settings, Zap, Rows3, PhoneCall, Menu, X, LineChart, ListChecks, Brain, CheckCheck, Target, KeyRound, ClipboardList, Users, Handshake, Mail, Table2, Star, CreditCard, ChevronDown, Wrench,
+  LayoutDashboard, Phone, Calendar, Sun, ScanSearch, Settings, Zap, Rows3, PhoneCall, Menu, X, LineChart, ListChecks, Brain, CheckCheck, Target, KeyRound, ClipboardList, Users, Handshake, Mail, Table2, Star, CreditCard, ChevronDown, Wrench, Gauge,
 } from "lucide-react";
 
 // What Lucky actually looks at daily, always visible. Everything else is a
@@ -11,6 +11,7 @@ import {
 // below instead of competing for space at the top level.
 const DAILY_NAV = [
   { href: "/dashboard/today", label: "Today", icon: Sun },
+  { href: "/dashboard/ad-overview", label: "Ad Overview", icon: Gauge },
   { href: "/dashboard/brain", label: "Brain", icon: Brain },
   { href: "/dashboard/approvals", label: "Approvals", icon: CheckCheck },
   { href: "/dashboard/operator", label: "Operator", icon: ClipboardList },

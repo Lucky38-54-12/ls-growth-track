@@ -16,7 +16,7 @@ interface ClientCheckResult {
   reason: string | null;
 }
 
-function sumSpendAndResults(ads: { spend: number; results: number | null }[]): { spend: number; results: number } {
+export function sumSpendAndResults(ads: { spend: number; results: number | null }[]): { spend: number; results: number } {
   let spend = 0;
   let results = 0;
   for (const a of ads) {
@@ -34,7 +34,7 @@ function sumSpendAndResults(ads: { spend: number; results: number | null }[]): {
 // doesn't read as a crash. Mirrors the evidence-discipline the Creative
 // Brain prompt itself enforces (see lib/creativeBrain.ts) rather than
 // reacting to noise.
-function diagnoseTrend(last7: { spend: number; results: number }, prior7: { spend: number; results: number }): { flagged: boolean; reason: string | null } {
+export function diagnoseTrend(last7: { spend: number; results: number }, prior7: { spend: number; results: number }): { flagged: boolean; reason: string | null } {
   if (last7.spend < MIN_SPEND_TO_JUDGE || prior7.spend < MIN_SPEND_TO_JUDGE) {
     return { flagged: false, reason: null };
   }
@@ -82,10 +82,16 @@ export async function checkCreativeDemand(): Promise<{ checked: number; flagged:
   const errors: string[] = [];
 
   const throttleCutoff = new Date(Date.now() - THROTTLE_DAYS * 24 * 60 * 60 * 1000).toISOString();
+  // Deliberately not filtered to status "active" — a client can be marked
+  // "paused" in the dashboard (billing/relationship state) while their Meta
+  // ad account keeps spending and generating leads (e.g. Queenstown
+  // Cleaning, 2026-12-03). The spend floor in diagnoseTrend() already
+  // protects against flagging/triggering the Creative Brain on accounts
+  // that are genuinely dead, so including paused clients costs nothing on
+  // those and closes the gap on ones that are still live.
   const { data: clients } = await sb
     .from("lq_clients")
     .select("id, name, meta_ad_account_id, last_creative_demand_check_at")
-    .eq("status", "active")
     .not("meta_ad_account_id", "is", null);
 
   const due = (clients || []).filter(
