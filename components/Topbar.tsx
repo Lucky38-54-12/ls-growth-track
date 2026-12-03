@@ -1,5 +1,5 @@
 "use client";
-import { Bell, Search, X, LayoutDashboard, Phone, Calendar, Sun, ScanSearch, Bot, Rows3, PhoneCall, Brain, CheckCheck, Target, KeyRound, Users, CreditCard, Gauge } from "lucide-react";
+import { Bell, Search, X, LayoutDashboard, Phone, Calendar, Sun, ScanSearch, Bot, Rows3, PhoneCall, Brain, CheckCheck, Target, KeyRound, Users, CreditCard } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -7,7 +7,6 @@ const SEARCH_ITEMS = [
   { label: "Brain", href: "/dashboard/brain", icon: Brain },
   { label: "Approvals", href: "/dashboard/approvals", icon: CheckCheck },
   { label: "Today", href: "/dashboard/today", icon: Sun },
-  { label: "Ad Overview", href: "/dashboard/ad-overview", icon: Gauge },
   { label: "Pipeline", href: "/dashboard", icon: LayoutDashboard },
   { label: "Clients", href: "/dashboard/clients", icon: Users },
   { label: "Email Outreach", href: "/dashboard/email-outreach", icon: Rows3 },

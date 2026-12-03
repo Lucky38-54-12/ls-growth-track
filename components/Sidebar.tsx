@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, Phone, Calendar, Sun, ScanSearch, Settings, Zap, Rows3, PhoneCall, Menu, X, LineChart, ListChecks, Brain, CheckCheck, Target, KeyRound, ClipboardList, Users, Handshake, Mail, Table2, Star, CreditCard, ChevronDown, Wrench, Gauge,
+  LayoutDashboard, Phone, Calendar, Sun, ScanSearch, Settings, Zap, Rows3, PhoneCall, Menu, X, LineChart, ListChecks, Brain, CheckCheck, Target, KeyRound, ClipboardList, Users, Handshake, Mail, Table2, Star, CreditCard, ChevronDown, Wrench,
 } from "lucide-react";
 
 // What Lucky actually looks at daily, always visible. Everything else is a
@@ -11,7 +11,6 @@ import {
 // below instead of competing for space at the top level.
 const DAILY_NAV = [
   { href: "/dashboard/today", label: "Today", icon: Sun },
-  { href: "/dashboard/ad-overview", label: "Ad Overview", icon: Gauge },
   { href: "/dashboard/brain", label: "Brain", icon: Brain },
   { href: "/dashboard/approvals", label: "Approvals", icon: CheckCheck },
   { href: "/dashboard/operator", label: "Operator", icon: ClipboardList },
@@ -85,7 +84,10 @@ export default function Sidebar() {
   // opens from an email — they have no business seeing LS Growth's internal
   // nav, and clicking into it bounces them to /login since they're not a
   // logged-in admin.
-  if (path?.startsWith("/results") || path?.startsWith("/login") || path?.startsWith("/connect") || path?.startsWith("/portal") || path?.startsWith("/review")) return null;
+  // /command is the new, deliberately minimal dashboard — it has its own
+  // CommandSidebar (see app/command/layout.tsx) and must never show this
+  // (much busier) nav alongside or instead of it.
+  if (path?.startsWith("/results") || path?.startsWith("/login") || path?.startsWith("/connect") || path?.startsWith("/portal") || path?.startsWith("/review") || path?.startsWith("/command")) return null;
 
   return (
     <>

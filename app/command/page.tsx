@@ -1,7 +1,7 @@
 import { createSupabaseClient } from "@/lib/supabase";
 import { getAdCreatives, AdCreativeInsight } from "@/lib/metaAds";
 import { diagnoseTrend, sumSpendAndResults } from "@/lib/creativeDemandCheck";
-import Topbar from "@/components/Topbar";
+import CommandTopbar from "@/components/CommandTopbar";
 import AdOverviewGrid, { ClientCardData } from "@/components/AdOverviewGrid";
 
 export const revalidate = 0;
@@ -87,7 +87,7 @@ export default async function AdOverviewPage() {
 
   return (
     <div>
-      <Topbar title="AD OVERVIEW" subtitle="Every client's ad performance, best creative, and payment status on one screen" />
+      <CommandTopbar title="AD OVERVIEW" subtitle="Every client's ad performance, best creative, and payment status on one screen" />
       <div style={{ height: 20 }} />
       <AdOverviewGrid clients={cards} />
     </div>
