@@ -103,8 +103,8 @@ export default function AdOverviewGrid({ clients }: { clients: ClientCardData[] 
                         <p style={{ fontSize: 17, fontWeight: 800, color: c.leads7d === 0 ? "#b91c1c" : L.text }}>{c.leads7d}</p>
                       </div>
                       <div>
-                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>Spend (7d)</p>
-                        <p style={{ fontSize: 17, fontWeight: 800, color: L.text }}>${c.spend7d.toFixed(0)}</p>
+                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>CPL (7d)</p>
+                        <p style={{ fontSize: 17, fontWeight: 800, color: L.text }}>{c.leads7d > 0 ? `$${(c.spend7d / c.leads7d).toFixed(2)}` : "—"}</p>
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 20, marginBottom: 14, paddingTop: 10, borderTop: `1px dashed ${L.border}` }}>
@@ -113,8 +113,8 @@ export default function AdOverviewGrid({ clients }: { clients: ClientCardData[] 
                         <p style={{ fontSize: 15, fontWeight: 700, color: L.text }}>{c.leads30d}</p>
                       </div>
                       <div>
-                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>Spend (30d)</p>
-                        <p style={{ fontSize: 15, fontWeight: 700, color: L.text }}>${c.spend30d.toFixed(0)}</p>
+                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>CPL (30d)</p>
+                        <p style={{ fontSize: 15, fontWeight: 700, color: L.text }}>{c.leads30d > 0 ? `$${(c.spend30d / c.leads30d).toFixed(2)}` : "—"}</p>
                       </div>
                     </div>
 
