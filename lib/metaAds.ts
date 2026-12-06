@@ -49,17 +49,22 @@ function pickPrimaryResult(row: GraphInsightRow | undefined): { count: number | 
 
 // Strictly "did this generate an actual lead" — unlike pickPrimaryResult's
 // best-guess fallback (which can land on link_click/post_engagement for an
-// account not running a lead-gen objective), this only counts the handful of
-// action_types Meta uses for an actual captured lead, and returns null
-// rather than guessing when none are present. This is what the Ad Overview
-// (/command) reports as "leads" so the number is never a stand-in metric.
-const LEAD_ACTION_TYPES = ["lead", "onsite_conversion.lead_grouped", "offsite_conversion.lead_grouped", "offsite_conversion.fb_pixel_lead", "onsite_conversion.lead"];
+// account not running a lead-gen objective), this only counts actual
+// captured-lead action_types, and returns null rather than guessing when
+// none are present. This is what the Ad Overview (/command) reports as
+// "leads" so the number is never a stand-in metric.
+//
+// IMPORTANT: Meta reports the same lead event under several overlapping
+// action_types at once (e.g. a single lead shows up as both "lead" and
+// "onsite_conversion.lead_grouped") — summing across types double/triple
+// counts the same leads. Take the first match in priority order instead.
+const LEAD_ACTION_TYPES = ["lead", "onsite_conversion.lead_grouped", "onsite_conversion.lead", "offsite_conversion.fb_pixel_lead", "offsite_conversion.lead_grouped"];
 
 function pickLeadCount(row: GraphInsightRow | undefined): { count: number | null; costPer: number | null } {
   if (!row?.actions?.length) return { count: null, costPer: null };
-  const leadActions = row.actions.filter((a) => LEAD_ACTION_TYPES.includes(a.action_type));
-  if (!leadActions.length) return { count: null, costPer: null };
-  const count = leadActions.reduce((sum, a) => sum + Number(a.value), 0);
+  const match = LEAD_ACTION_TYPES.map((type) => row.actions!.find((a) => a.action_type === type)).find(Boolean);
+  if (!match) return { count: null, costPer: null };
+  const count = Number(match.value);
   const spend = Number(row.spend || 0);
   return { count, costPer: count > 0 ? spend / count : null };
 }
