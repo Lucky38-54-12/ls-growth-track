@@ -5,14 +5,15 @@ const L = { surface: "#ffffff", border: "#e2e8f0", text: "#0f172a", muted: "#647
 interface BestCreative {
   name: string;
   imageUrl: string | null;
-  results: number | null;
-  costPerResult: number | null;
+  leads: number | null;
+  costPerLead: number | null;
   spend: number;
 }
 
 export type ClientCardData = {
   id: string;
   name: string;
+  owner: string | null;
   nextPaymentDueDate: string | null;
   lastPaidAt: string | null;
   monthlyFee: number | null;
@@ -22,7 +23,9 @@ export type ClientCardData = {
   | {
       hasAdAccount: true;
       spend7d: number;
-      results7d: number;
+      leads7d: number;
+      spend30d: number;
+      leads30d: number;
       flagged: boolean;
       flagReason: string | null;
       bestCreative: BestCreative | null;
@@ -78,7 +81,10 @@ export default function AdOverviewGrid({ clients }: { clients: ClientCardData[] 
           return (
             <div key={c.id} style={{ background: L.surface, border: `1px solid ${c.hasAdAccount && "flagged" in c && c.flagged ? "#fecaca" : L.border}`, borderRadius: 12, overflow: "hidden" }}>
               <div style={{ padding: "14px 16px", borderBottom: `1px solid ${L.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <p style={{ fontSize: 14.5, fontWeight: 800, color: L.text }}>{c.name}</p>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 14.5, fontWeight: 800, color: L.text }}>{c.name}</p>
+                  {c.owner && <p style={{ fontSize: 10.5, color: L.dimmed, fontWeight: 600 }}>Run by {c.owner}</p>}
+                </div>
                 {c.hasAdAccount && "flagged" in c && c.flagged && (
                   <span style={{ fontSize: 10, fontWeight: 700, color: "#b91c1c", background: "#fef2f2", borderRadius: 20, padding: "3px 8px" }}>NEEDS ATTENTION</span>
                 )}
@@ -91,19 +97,29 @@ export default function AdOverviewGrid({ clients }: { clients: ClientCardData[] 
                   <p style={{ fontSize: 12.5, color: "#b45309" }}>Couldn&apos;t load ad data: {c.error}</p>
                 ) : (
                   <>
-                    <div style={{ display: "flex", gap: 20, marginBottom: 14 }}>
+                    <div style={{ display: "flex", gap: 20, marginBottom: 10 }}>
+                      <div>
+                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>Leads (7d)</p>
+                        <p style={{ fontSize: 17, fontWeight: 800, color: c.leads7d === 0 ? "#b91c1c" : L.text }}>{c.leads7d}</p>
+                      </div>
                       <div>
                         <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>Spend (7d)</p>
                         <p style={{ fontSize: 17, fontWeight: 800, color: L.text }}>${c.spend7d.toFixed(0)}</p>
                       </div>
+                    </div>
+                    <div style={{ display: "flex", gap: 20, marginBottom: 14, paddingTop: 10, borderTop: `1px dashed ${L.border}` }}>
                       <div>
-                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>Results (7d)</p>
-                        <p style={{ fontSize: 17, fontWeight: 800, color: c.results7d === 0 ? "#b91c1c" : L.text }}>{c.results7d}</p>
+                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>Leads (30d)</p>
+                        <p style={{ fontSize: 15, fontWeight: 700, color: L.text }}>{c.leads30d}</p>
+                      </div>
+                      <div>
+                        <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700 }}>Spend (30d)</p>
+                        <p style={{ fontSize: 15, fontWeight: 700, color: L.text }}>${c.spend30d.toFixed(0)}</p>
                       </div>
                     </div>
 
-                    <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700, marginBottom: 6 }}>Best creative</p>
-                    {c.bestCreative ? (
+                    <p style={{ fontSize: 10, color: L.dimmed, textTransform: "uppercase", letterSpacing: "0.06em", fontWeight: 700, marginBottom: 6 }}>Best creative (30d)</p>
+                    {c.bestCreative && c.bestCreative.leads ? (
                       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                         {c.bestCreative.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -114,12 +130,12 @@ export default function AdOverviewGrid({ clients }: { clients: ClientCardData[] 
                         <div style={{ minWidth: 0 }}>
                           <p style={{ fontSize: 12.5, fontWeight: 600, color: L.text, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200 }}>{c.bestCreative.name}</p>
                           <p style={{ fontSize: 11.5, color: L.muted }}>
-                            {c.bestCreative.results ?? 0} results{c.bestCreative.costPerResult ? ` · $${c.bestCreative.costPerResult.toFixed(2)}/result` : ""}
+                            {c.bestCreative.leads} leads{c.bestCreative.costPerLead ? ` · $${c.bestCreative.costPerLead.toFixed(2)}/lead` : ""}
                           </p>
                         </div>
                       </div>
                     ) : (
-                      <p style={{ fontSize: 12.5, color: L.dimmed }}>No creative with results this week.</p>
+                      <p style={{ fontSize: 12.5, color: L.dimmed }}>No creative with a tracked lead in the last 30 days.</p>
                     )}
                   </>
                 )}

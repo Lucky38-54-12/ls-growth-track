@@ -47,6 +47,23 @@ function pickPrimaryResult(row: GraphInsightRow | undefined): { count: number | 
   return { count: Number(best.value), costPer: costRow ? Number(costRow.value) : null, type: best.action_type };
 }
 
+// Strictly "did this generate an actual lead" — unlike pickPrimaryResult's
+// best-guess fallback (which can land on link_click/post_engagement for an
+// account not running a lead-gen objective), this only counts the handful of
+// action_types Meta uses for an actual captured lead, and returns null
+// rather than guessing when none are present. This is what the Ad Overview
+// (/command) reports as "leads" so the number is never a stand-in metric.
+const LEAD_ACTION_TYPES = ["lead", "onsite_conversion.lead_grouped", "offsite_conversion.lead_grouped", "offsite_conversion.fb_pixel_lead", "onsite_conversion.lead"];
+
+function pickLeadCount(row: GraphInsightRow | undefined): { count: number | null; costPer: number | null } {
+  if (!row?.actions?.length) return { count: null, costPer: null };
+  const leadActions = row.actions.filter((a) => LEAD_ACTION_TYPES.includes(a.action_type));
+  if (!leadActions.length) return { count: null, costPer: null };
+  const count = leadActions.reduce((sum, a) => sum + Number(a.value), 0);
+  const spend = Number(row.spend || 0);
+  return { count, costPer: count > 0 ? spend / count : null };
+}
+
 export interface AdCreativeInsight {
   id: string;
   name: string;
@@ -63,6 +80,8 @@ export interface AdCreativeInsight {
   results: number | null;
   costPerResult: number | null;
   resultType: string | null;
+  leads: number | null;
+  costPerLead: number | null;
 }
 
 interface GraphCreative {
@@ -120,6 +139,7 @@ export async function getAdCreatives(adAccountId: string, datePreset = "last_30d
   return ads.map((a) => {
     const row = a.insights?.data?.[0];
     const primary = pickPrimaryResult(row);
+    const lead = pickLeadCount(row);
     const text = extractCreativeText(a.creative);
     return {
       id: a.id,
@@ -137,6 +157,8 @@ export async function getAdCreatives(adAccountId: string, datePreset = "last_30d
       results: primary.count,
       costPerResult: primary.costPer,
       resultType: primary.type,
+      leads: lead.count,
+      costPerLead: lead.costPer,
     };
   }).sort((a, b) => b.spend - a.spend);
 }
@@ -159,6 +181,7 @@ export async function getAdInsightById(adId: string, datePreset = "last_30d"): P
   const a: GraphAd = data;
   const row = a.insights?.data?.[0];
   const primary = pickPrimaryResult(row);
+  const lead = pickLeadCount(row);
   const text = extractCreativeText(a.creative);
   return {
     id: a.id,
@@ -176,6 +199,8 @@ export async function getAdInsightById(adId: string, datePreset = "last_30d"): P
     results: primary.count,
     costPerResult: primary.costPer,
     resultType: primary.type,
+    leads: lead.count,
+    costPerLead: lead.costPer,
   };
 }
 
