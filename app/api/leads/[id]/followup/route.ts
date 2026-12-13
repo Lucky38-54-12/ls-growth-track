@@ -96,11 +96,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       sendError = e instanceof Error ? e.message : "Send failed";
     }
   } else {
-    // Auto-generate email from call notes if no manual email was provided
+    // Auto-generate email from call notes if no manual email was provided.
+    // Also fires on a bare meeting booking with no notes typed — a booked
+    // meeting always needs a confirmation to go out, and
+    // generateCallFollowupEmail already falls back to the lead's existing
+    // notes/history when callNotes is empty rather than requiring it.
     let resolvedSubject = subject?.trim() || "";
     let resolvedBody = bodyHtml?.trim() || "";
-    if (!resolvedSubject && callNotes?.trim() && lead.email) {
-      const generated = await generateCallFollowupEmail(lead as Lead, callNotes);
+    if (!resolvedSubject && (callNotes?.trim() || meetingBooked) && lead.email) {
+      const generated = await generateCallFollowupEmail(lead as Lead, callNotes || "");
       if (generated) {
         resolvedSubject = generated.subject;
         resolvedBody = generated.bodyHtml;
