@@ -14,7 +14,12 @@ const APP_URL = process.env.APP_URL || "https://app.lsgrowth.agency";
 // in the same already-public /agreement-assets path so it needs no new
 // middleware.ts entry (see PUBLIC_PATHS).
 const LOGO_URL = `${APP_URL}/agreement-assets/logo-small.png`;
-const DEFAULT_FOLDER_ID = "1_2E0ugCHU8POB7O3abgksA0OKGMlVOeR";
+// Was previously falling back to GOOGLE_DRIVE_FOLDER_ID (a shared env var
+// also used by cold-call sheet triage) or a hardcoded ID that no longer
+// resolves in production ("File not found") — switched to Lucky's general
+// "L&S Growth Agency" Drive folder, confirmed reachable, so this stops
+// depending on another feature's env var entirely.
+const INVOICE_FOLDER_ID = "1iimwgOLjw9mQeAWQgusn9jSTiAKjgZMH";
 const ACCOUNT_NUMBER = "12-3153-0167681-50"; // see reference_invoice_bank_account memory
 
 type InvoiceTone = "overdue" | "simple";
@@ -44,7 +49,7 @@ async function createInvoiceDoc(client: InvoiceClient): Promise<{ docId: string;
   const docs = google.docs({ version: "v1", auth });
   const drive = google.drive({ version: "v3", auth });
 
-  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID || DEFAULT_FOLDER_ID;
+  const folderId = INVOICE_FOLDER_ID;
   const created = await drive.files.create({
     requestBody: { name: `${client.name} Invoice - ${nzTodayISODate()}`, mimeType: "application/vnd.google-apps.document", parents: [folderId] },
     fields: "id",
