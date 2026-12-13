@@ -1,5 +1,6 @@
 import { createLeadFromFacebookForm, runTurn } from "@/lib/leadQual/conversationManager";
 import { fetchLeadgenDetails, humanRepliedOnFacebook, parseLeadgenFields, resolveChannelByPageId, sendMessengerReply, verifyMetaSignature } from "@/lib/leadQual/meta";
+import { createLeadFromMetaAdsForm, LS_GROWTH_OWN_PAGE_ID } from "@/lib/ownMetaLeads";
 import { createSupabaseClient } from "@/lib/supabase";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -88,6 +89,15 @@ export async function POST(request: NextRequest) {
       if (change.field !== "leadgen") continue;
       const { leadgen_id: leadgenId, page_id: pageId } = change.value || {};
       if (!leadgenId || !pageId) continue;
+
+      if (pageId === LS_GROWTH_OWN_PAGE_ID) {
+        try {
+          await createLeadFromMetaAdsForm(leadgenId, pageId);
+        } catch (err) {
+          console.error("own meta ads lead ingestion failed", err);
+        }
+        continue;
+      }
 
       const channel = await resolveChannelByPageId(pageId);
       if (!channel) continue; // page not connected to any client

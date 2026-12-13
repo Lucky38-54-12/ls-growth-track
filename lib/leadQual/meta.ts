@@ -50,6 +50,21 @@ export async function resolveChannelByPageId(pageId: string): Promise<ResolvedCh
 // every field the page should have.
 const MESSAGING_FIELDS = "messages,messaging_postbacks,messaging_optins,message_echoes";
 
+// Leadgen-only subscription for a page with no Messenger qualification bot
+// running on it (e.g. LS Growth's own Page) — subscribeWebhookForPage above
+// always pairs leadgen with the messaging fields a client channel needs, which
+// isn't relevant here.
+export async function subscribeLeadgenOnly(pageId: string, pageAccessToken: string): Promise<void> {
+  const res = await fetch(
+    `https://graph.facebook.com/v20.0/${pageId}/subscribed_apps?subscribed_fields=leadgen&access_token=${encodeURIComponent(pageAccessToken)}`,
+    { method: "POST" }
+  );
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.error?.message || `Failed to subscribe leadgen webhook: ${res.status}`);
+  }
+}
+
 async function subscribeWebhookForPage(pageId: string, pageAccessToken: string): Promise<void> {
   const res = await fetch(
     `https://graph.facebook.com/v20.0/${pageId}/subscribed_apps?subscribed_fields=${MESSAGING_FIELDS},leadgen&access_token=${encodeURIComponent(pageAccessToken)}`,
