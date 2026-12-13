@@ -1,6 +1,5 @@
 import { google } from "googleapis";
 import { getLuckyGoogleAuthedClient } from "@/lib/luckyGoogleAuth";
-import { shareWithEmail } from "@/lib/googleDocs";
 import { createSupabaseClient } from "@/lib/supabase";
 import { notifySlack } from "@/lib/slackNotify";
 import { reportAutomationStatus } from "@/lib/automationStatus";
@@ -40,7 +39,7 @@ interface InvoiceClient {
   status: string | null;
 }
 
-async function createInvoiceDoc(client: InvoiceClient): Promise<string> {
+async function createInvoiceDoc(client: InvoiceClient): Promise<{ docId: string; url: string }> {
   const auth = await getLuckyGoogleAuthedClient();
   const docs = google.docs({ version: "v1", auth });
   const drive = google.drive({ version: "v3", auth });
@@ -72,46 +71,67 @@ async function createInvoiceDoc(client: InvoiceClient): Promise<string> {
   const insertAt = Math.max(1, (logoContent.length ? logoContent[logoContent.length - 1].endIndex || 1 : 1) - 1);
 
   const amount = (client.monthly_fee || 0).toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const dueDate = client.next_payment_due_date ? formatNZDate(client.next_payment_due_date) : formatNZDate(nzTodayISODate());
+  const invoiceDate = formatNZDate(nzTodayISODate());
+  const dueDate = client.next_payment_due_date ? formatNZDate(client.next_payment_due_date) : invoiceDate;
 
-  const lines: [string, "heading" | "bold" | null][] = [
+  // "label" bolds only the "Word:" prefix up to and including the first
+  // colon, matching the PDF's inline "**Payment Method:** Bank Transfer"
+  // style, rather than bolding the whole line.
+  type LineStyle = "heading" | "section" | "label" | "plain" | "divider";
+  const lines: [string, LineStyle][] = [
     ["INVOICE", "heading"],
-    [`Invoice Date: ${dueDate}`, null],
-    ["", null],
-    ["From", "bold"],
-    ["Lucky", null],
-    ["LS Growth", null],
-    ["Email: Lucky@lsgrowth.agency", null],
-    ["Phone: 021 028 20190", null],
-    ["", null],
-    ["To", "bold"],
-    [client.contact_name || client.name, null],
-    [client.name, null],
-    ["", null],
-    ["Description of Services", "bold"],
-    [`Meta Ads Management – Monthly Retainer: $${amount}`, null],
-    ["", null],
-    ["Summary", "bold"],
-    [`Subtotal: $${amount}`, null],
-    [`Total Due: $${amount} NZD`, "bold"],
-    ["", null],
-    ["Payment Method: Bank Transfer", null],
-    ["Account Name: Lucky", null],
-    [`Account Number: ${ACCOUNT_NUMBER}`, null],
-    ["", null],
-    ["Notes", "bold"],
-    ["Thank you for choosing LS Growth.", null],
+    [`Invoice Date: ${invoiceDate}`, "label"],
+    [`Due Date: ${dueDate}`, "label"],
+    ["", "divider"],
+    ["From", "section"],
+    ["Lucky", "plain"],
+    ["LS Growth", "plain"],
+    ["Email: Lucky@lsgrowth.agency", "plain"],
+    ["Phone: 021 028 20190", "plain"],
+    ["", "divider"],
+    ["To", "section"],
+    ["", "plain"],
+    [client.contact_name || client.name, "plain"],
+    [client.name, "plain"],
+    ["", "divider"],
+    ["Description of Services", "section"],
+    [`Meta Ads Management – $${amount}`, "plain"],
+    ["", "plain"],
+    ["", "divider"],
+    ["Summary", "section"],
+    [`Subtotal: $${amount}`, "label"],
+    [`Total Due: $${amount} NZD`, "label"],
+    ["", "divider"],
+    ["Payment Method: Bank Transfer", "label"],
+    ["Account Name: Lucky", "label"],
+    [`Account Number: ${ACCOUNT_NUMBER}`, "label"],
+    ["Payment Status: Unpaid", "label"],
+    ["", "divider"],
+    ["Notes", "section"],
+    ["Thank you for choosing LS Growth.", "plain"],
   ];
 
   let plainText = "";
   const headingRanges: { start: number; end: number }[] = [];
-  const boldRanges: { start: number; end: number }[] = [];
+  const sectionRanges: { start: number; end: number }[] = [];
+  const labelRanges: { start: number; end: number }[] = [];
+  const dividerRanges: { start: number; end: number }[] = [];
   for (const [text, style] of lines) {
     const start = plainText.length;
     plainText += text + "\n";
     const end = plainText.length - 1;
     if (style === "heading") headingRanges.push({ start, end });
-    else if (style === "bold") boldRanges.push({ start, end });
+    else if (style === "section") sectionRanges.push({ start, end });
+    else if (style === "label") labelRanges.push({ start, end: start + (text.indexOf(":") + 1 || text.length) });
+    else if (style === "divider") dividerRanges.push({ start, end: start + 1 });
+  }
+  // "Total Due: $X NZD" bolds the trailing "NZD" too, matching the PDF.
+  const totalDueLine = lines.find(([text]) => text.startsWith("Total Due:"));
+  let totalDueNzdRange: { start: number; end: number } | null = null;
+  if (totalDueLine) {
+    const lineStart = plainText.indexOf(totalDueLine[0]);
+    const nzdOffset = totalDueLine[0].lastIndexOf("NZD");
+    totalDueNzdRange = { start: lineStart + nzdOffset, end: lineStart + nzdOffset + 3 };
   }
 
   const requests: object[] = [{ insertText: { location: { index: insertAt }, text: plainText } }];
@@ -120,21 +140,55 @@ async function createInvoiceDoc(client: InvoiceClient): Promise<string> {
       updateTextStyle: { range: { startIndex: insertAt + r.start, endIndex: insertAt + r.end }, textStyle: { bold: true, fontSize: { magnitude: 18, unit: "PT" } }, fields: "bold,fontSize" },
     });
   }
-  for (const r of boldRanges) {
+  for (const r of [...sectionRanges, ...labelRanges]) {
     requests.push({ updateTextStyle: { range: { startIndex: insertAt + r.start, endIndex: insertAt + r.end }, textStyle: { bold: true }, fields: "bold" } });
+  }
+  if (totalDueNzdRange) {
+    requests.push({ updateTextStyle: { range: { startIndex: insertAt + totalDueNzdRange.start, endIndex: insertAt + totalDueNzdRange.end }, textStyle: { bold: true }, fields: "bold" } });
+  }
+  // Each divider is a blank paragraph with a bottom border — the closest the
+  // Docs API gets to the horizontal rules separating sections in the PDF
+  // (there's no insertHorizontalRule request in the v1 API).
+  for (const r of dividerRanges) {
+    requests.push({
+      updateParagraphStyle: {
+        range: { startIndex: insertAt + r.start, endIndex: insertAt + r.end },
+        paragraphStyle: {
+          borderBottom: {
+            width: { magnitude: 1, unit: "PT" },
+            padding: { magnitude: 8, unit: "PT" },
+            dashStyle: "SOLID",
+            color: { color: { rgbColor: { red: 0.8, green: 0.8, blue: 0.8 } } },
+          },
+        },
+        fields: "borderBottom",
+      },
+    });
   }
 
   await docs.documents.batchUpdate({ documentId: docId, requestBody: { requests } });
 
-  return `https://docs.google.com/document/d/${docId}/edit`;
+  return { docId, url: `https://docs.google.com/document/d/${docId}/edit` };
+}
+
+async function exportDocAsPdf(docId: string): Promise<Buffer> {
+  const auth = await getLuckyGoogleAuthedClient();
+  const drive = google.drive({ version: "v3", auth });
+  const res = await drive.files.export({ fileId: docId, mimeType: "application/pdf" }, { responseType: "arraybuffer" });
+  return Buffer.from(res.data as ArrayBuffer);
 }
 
 // Tone rule (per Lucky, 2026-11-17): an ongoing monthly retainer that's
 // gone past its due date gets chased ("payment is overdue"); a client whose
-// engagement has ended (paused/wrapped up) gets a plain handoff invoice with
-// no chasing language, since there's no ongoing relationship to lean on.
+// engagement has ended (paused/wrapped up), OR an active client whose
+// invoice is only just due today (not yet late), gets a plain handoff with
+// no chasing language. Previously this only checked `status`, which marked
+// every active client's invoice "overdue" even when generated right on (or
+// ahead of) its due date — fixed 2026-12-13.
 function toneFor(client: InvoiceClient): InvoiceTone {
-  return client.status === "active" ? "overdue" : "simple";
+  if (client.status !== "active") return "simple";
+  const today = nzTodayISODate();
+  return client.next_payment_due_date && client.next_payment_due_date < today ? "overdue" : "simple";
 }
 
 // Runs daily from daily-maintenance. For each client whose payment is due
@@ -159,20 +213,25 @@ export async function generateInvoicesIfDue(sb: SupabaseClient): Promise<{ gener
   const generated: { name: string; url: string; draftedEmail: boolean }[] = [];
   for (const client of toGenerate) {
     try {
-      const url = await createInvoiceDoc(client);
+      const { docId, url } = await createInvoiceDoc(client);
 
       let draftedEmail = false;
       if (client.email) {
         try {
-          await shareWithEmail(url, client.email, "reader");
-          const amount = (client.monthly_fee || 0).toLocaleString("en-NZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-          const { subject, body } = buildInvoiceEmail({ contactName: client.contact_name || client.name, amount, docUrl: url, tone: toneFor(client) });
-          await draftMessage({ to: client.email, subject, body });
+          const pdf = await exportDocAsPdf(docId);
+          const dueDate = client.next_payment_due_date ? formatNZDate(client.next_payment_due_date) : formatNZDate(nzTodayISODate());
+          const { subject, body } = buildInvoiceEmail({ contactName: client.contact_name || client.name, dueDate, tone: toneFor(client) });
+          await draftMessage({
+            to: client.email,
+            subject,
+            body,
+            attachments: [{ filename: `${client.name} Invoice.pdf`, content: pdf, contentType: "application/pdf" }],
+          });
           draftedEmail = true;
         } catch (e) {
           // Doc still generated and visible on /dashboard/payments even if
-          // sharing/drafting failed (e.g. client has no usable email on
-          // file) — don't lose the invoice itself over this.
+          // the PDF export/drafting failed (e.g. client has no usable email
+          // on file) — don't lose the invoice itself over this.
           console.error(`invoice automation: draft email failed for ${client.name}`, e instanceof Error ? e.message : e);
         }
       }
@@ -198,19 +257,20 @@ export async function generateInvoicesIfDue(sb: SupabaseClient): Promise<{ gener
   return { generated: generated.length };
 }
 
-// Builds the body in Lucky's voice (see writing-style.md) — "overdue" chases
-// an ongoing retainer that's gone past its due date; "simple" is a plain
-// handoff for a client whose engagement has ended, no chasing language.
-function buildInvoiceEmail(opts: { contactName: string; amount: string; docUrl: string; tone: InvoiceTone }): { subject: string; body: string } {
+// Short and plain (see writing-style.md) — just flags the invoice is up and
+// when it's due, doesn't repeat the amount/bank details already on the doc
+// itself. "overdue" nudges a bit harder since it's already past the due
+// date; "simple" is for a client whose engagement has ended, no chasing.
+function buildInvoiceEmail(opts: { contactName: string; dueDate: string; tone: InvoiceTone }): { subject: string; body: string } {
   const greeting = `Hi ${opts.contactName},`;
   if (opts.tone === "overdue") {
     return {
-      subject: "LS Growth Invoice - payment overdue",
-      body: `${greeting}\n\nThis month's invoice for LS Growth's Meta Ads Management services is now overdue.\n\nAmount due: $${opts.amount} NZD\nPayment method: Bank transfer\nAccount name: Lucky\nAccount number: ${ACCOUNT_NUMBER}\n\nInvoice document: ${opts.docUrl}\n\nI'd appreciate it if you could action this at your earliest convenience.\n\nKind regards,\nLucky\nLS Growth\n021 028 20190`,
+      subject: "invoice's overdue",
+      body: `${greeting}\n\nInvoice's attached, was due ${opts.dueDate}.\n\nCheers,\nLucky`,
     };
   }
   return {
-    subject: "LS Growth Invoice",
-    body: `${greeting}\n\nPlease find this month's invoice for LS Growth's services below.\n\nAmount due: $${opts.amount} NZD\nPayment method: Bank transfer\nAccount name: Lucky\nAccount number: ${ACCOUNT_NUMBER}\n\nInvoice document: ${opts.docUrl}\n\nKind regards,\nLucky\nLS Growth\n021 028 20190`,
+    subject: "this month's invoice",
+    body: `${greeting}\n\nThis month's invoice is attached, due ${opts.dueDate}.\n\nCheers,\nLucky`,
   };
 }

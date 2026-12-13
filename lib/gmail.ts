@@ -251,6 +251,7 @@ export async function markAsUnread(uid: number, mailbox = "INBOX", account: Mail
 // no separate Gmail-API OAuth scope needed.
 export async function draftMessage(opts: {
   to: string; subject: string; body: string; account?: MailAccount;
+  attachments?: { filename: string; content: Buffer; contentType?: string }[];
 }): Promise<void> {
   const account = opts.account || "gmail";
   const { user } = ACCOUNTS[account];
@@ -260,6 +261,7 @@ export async function draftMessage(opts: {
     subject: opts.subject,
     text: opts.body,
     html: `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;color:#1a1a1a;line-height:1.6;white-space:pre-wrap">${opts.body}</div>`,
+    attachments: opts.attachments,
   });
   const raw: Buffer = await new Promise((resolve, reject) => {
     composer.compile().build((err, message) => (err ? reject(err) : resolve(message)));
