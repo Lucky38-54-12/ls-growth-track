@@ -196,6 +196,43 @@ function toneFor(client: InvoiceClient): InvoiceTone {
   return client.next_payment_due_date && client.next_payment_due_date < today ? "overdue" : "simple";
 }
 
+// Shared by both the daily due-date-gated automation and the manual
+// "generate now" trigger — creates the doc, exports/drafts the PDF email,
+// and updates the client row. The due date used on the doc and in the email
+// is always client.next_payment_due_date, whatever it's currently set to,
+// so a manual early generation still shows the real due date, not today.
+async function generateAndDraftInvoice(sb: SupabaseClient, client: InvoiceClient): Promise<{ url: string; draftedEmail: boolean }> {
+  const { docId, url } = await createInvoiceDoc(client);
+
+  let draftedEmail = false;
+  if (client.email) {
+    try {
+      const pdf = await exportDocAsPdf(docId);
+      const dueDate = client.next_payment_due_date ? formatNZDate(client.next_payment_due_date) : formatNZDate(nzTodayISODate());
+      const { subject, body } = buildInvoiceEmail({ contactName: client.contact_name || client.name, dueDate, tone: toneFor(client) });
+      await draftMessage({
+        to: client.email,
+        subject,
+        body,
+        attachments: [{ filename: `${client.name} Invoice.pdf`, content: pdf, contentType: "application/pdf" }],
+      });
+      draftedEmail = true;
+    } catch (e) {
+      // Doc still generated and visible on /dashboard/payments even if
+      // the PDF export/drafting failed (e.g. client has no usable email
+      // on file) — don't lose the invoice itself over this.
+      console.error(`invoice automation: draft email failed for ${client.name}`, e instanceof Error ? e.message : e);
+    }
+  }
+
+  await sb
+    .from("lq_clients")
+    .update({ pending_invoice_doc_url: url, pending_invoice_tone: toneFor(client), last_invoice_drafted_due_date: client.next_payment_due_date })
+    .eq("id", client.id);
+
+  return { url, draftedEmail };
+}
+
 // Runs daily from daily-maintenance. For each client whose payment is due
 // or overdue, generates the invoice doc at most once per due cycle (tracked
 // via last_invoice_drafted_due_date, not just "once per day" — an overdue
@@ -218,33 +255,7 @@ export async function generateInvoicesIfDue(sb: SupabaseClient): Promise<{ gener
   const generated: { name: string; url: string; draftedEmail: boolean }[] = [];
   for (const client of toGenerate) {
     try {
-      const { docId, url } = await createInvoiceDoc(client);
-
-      let draftedEmail = false;
-      if (client.email) {
-        try {
-          const pdf = await exportDocAsPdf(docId);
-          const dueDate = client.next_payment_due_date ? formatNZDate(client.next_payment_due_date) : formatNZDate(nzTodayISODate());
-          const { subject, body } = buildInvoiceEmail({ contactName: client.contact_name || client.name, dueDate, tone: toneFor(client) });
-          await draftMessage({
-            to: client.email,
-            subject,
-            body,
-            attachments: [{ filename: `${client.name} Invoice.pdf`, content: pdf, contentType: "application/pdf" }],
-          });
-          draftedEmail = true;
-        } catch (e) {
-          // Doc still generated and visible on /dashboard/payments even if
-          // the PDF export/drafting failed (e.g. client has no usable email
-          // on file) — don't lose the invoice itself over this.
-          console.error(`invoice automation: draft email failed for ${client.name}`, e instanceof Error ? e.message : e);
-        }
-      }
-
-      await sb
-        .from("lq_clients")
-        .update({ pending_invoice_doc_url: url, pending_invoice_tone: toneFor(client), last_invoice_drafted_due_date: client.next_payment_due_date })
-        .eq("id", client.id);
+      const { url, draftedEmail } = await generateAndDraftInvoice(sb, client);
       generated.push({ name: client.name, url, draftedEmail });
     } catch (e) {
       // reportAutomationStatus is an update-only no-op until a row for this
@@ -264,6 +275,20 @@ export async function generateInvoicesIfDue(sb: SupabaseClient): Promise<{ gener
   }
 
   return { generated: generated.length };
+}
+
+// Manual trigger from /command/payments — generates an invoice right now
+// for one client regardless of whether its due date has arrived yet, using
+// whatever next_payment_due_date is currently set on the row (so the doc
+// and email always show the real due date, not "today").
+export async function generateInvoiceNow(sb: SupabaseClient, clientId: string): Promise<{ url: string; draftedEmail: boolean }> {
+  const { data: client } = await sb
+    .from("lq_clients")
+    .select("id, name, contact_name, email, monthly_fee, next_payment_due_date, last_invoice_drafted_due_date, status")
+    .eq("id", clientId)
+    .single();
+  if (!client) throw new Error("Client not found");
+  return generateAndDraftInvoice(sb, client as InvoiceClient);
 }
 
 // Short and plain (see writing-style.md) — just flags the invoice is up and

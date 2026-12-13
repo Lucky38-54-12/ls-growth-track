@@ -89,6 +89,26 @@ export default function PaymentsTable({ clients: initialClients }: { clients: Pa
     patch(c.id, { last_paid_at: today, next_payment_due_date: nextDue });
   }
 
+  const [generatingId, setGeneratingId] = useState<string | null>(null);
+
+  async function generateNow(c: PaymentClient) {
+    setGeneratingId(c.id);
+    setError(null);
+    try {
+      const res = await fetch(`/api/lead-qual/clients/${c.id}/generate-invoice`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Could not generate that invoice.");
+        return;
+      }
+      setClients((prev) => prev.map((x) => (x.id === c.id ? { ...x, pending_invoice_doc_url: data.url } : x)));
+    } catch {
+      setError("Something went wrong generating that invoice.");
+    } finally {
+      setGeneratingId(null);
+    }
+  }
+
   return (
     <div style={{ padding: "0 28px 60px" }}>
       {error && <p style={{ color: "#b91c1c", fontSize: 12.5, marginBottom: 10 }}>{error}</p>}
@@ -152,6 +172,15 @@ export default function PaymentsTable({ clients: initialClients }: { clients: Pa
                   >
                     Mark paid
                   </button>
+                  {c.monthly_fee != null && (
+                    <button
+                      onClick={() => generateNow(c)}
+                      disabled={generatingId === c.id}
+                      style={{ fontSize: 11, fontWeight: 700, color: "#1d4ed8", background: "#eff6ff", border: "none", borderRadius: 6, padding: "4px 8px", cursor: "pointer" }}
+                    >
+                      {generatingId === c.id ? "Generating…" : "Generate invoice now"}
+                    </button>
+                  )}
                   {c.pending_invoice_doc_url && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 2, alignItems: "flex-start" }}>
                       <a
