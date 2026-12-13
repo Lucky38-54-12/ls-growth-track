@@ -242,6 +242,10 @@ export async function generateInvoicesIfDue(sb: SupabaseClient): Promise<{ gener
         .eq("id", client.id);
       generated.push({ name: client.name, url, draftedEmail });
     } catch (e) {
+      // reportAutomationStatus is an update-only no-op until a row for this
+      // slug exists, so this console.error is the only thing that actually
+      // surfaces a doc-generation failure anywhere.
+      console.error(`invoice automation: doc generation failed for ${client.name}`, e instanceof Error ? e.stack || e.message : e);
       await reportAutomationStatus(sb, "invoice-automation", "error", `Invoice generation failed for ${client.name}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
