@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { Building2, ChevronDown, Mail, Phone, Globe, MapPin, StickyNote, ExternalLink, CalendarClock, Sparkles, Clock, Search, Copy, Check, Send, ClipboardList } from "lucide-react";
 import FollowUpModal from "@/components/FollowUpModal";
+import InlineCallLogger from "@/components/InlineCallLogger";
 import { Lead, EngagementSummary, EmailSend } from "@/lib/types";
 import { nextStepFor } from "@/lib/leads";
 import { cleanNotes, extractMeetingTime } from "@/lib/notes";
@@ -344,6 +345,7 @@ function LeadCard({
               <ClipboardList style={{ width: 11, height: 11 }} /> Prep this call
             </Link>
           )}
+          <InlineCallLogger lead={lead} onSaved={onLeadUpdated} />
           <button
             onClick={(e) => { e.stopPropagation(); onFollowUp(lead.lead_id); }}
             style={{

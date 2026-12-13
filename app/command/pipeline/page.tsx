@@ -23,9 +23,11 @@ const COLD_CALL_COLUMNS: { key: string; label: string }[] = [
 // client's customers) use the same `status` values as cold-call leads, just
 // relabelled for this context — a brand-new lead starts at "not_contacted"
 // here and that IS the first column, unlike cold-call where it's excluded.
+// "contacted" (not "called") matches what /api/leads/[id]/followup actually
+// sets for any non-cold_call source once a follow-up goes out.
 const META_ADS_COLUMNS: { key: string; label: string }[] = [
   { key: "not_contacted", label: "New Lead" },
-  { key: "called", label: "Contacted" },
+  { key: "contacted", label: "Contacted" },
   { key: "booked", label: "Call Booked" },
   { key: "discovery_done", label: "Call Done" },
   { key: "proposal_sent", label: "Proposal Sent" },
