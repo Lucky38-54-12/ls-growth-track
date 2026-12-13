@@ -11,7 +11,7 @@ import { statusTimestampUpdates } from "@/lib/leads";
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const body = await req.json();
-  const { callNotes, subject, bodyHtml, status, meetingDateTime, followUpAt, includeVideo, previewOnly } = body as {
+  const { callNotes, subject, bodyHtml, status, meetingDateTime, followUpAt, includeVideo } = body as {
     callNotes?: string;
     subject?: string;
     bodyHtml?: string;
@@ -19,10 +19,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     meetingDateTime?: string;
     followUpAt?: string;
     includeVideo?: boolean;
-    // Books the calendar meeting and generates the email as usual, but
-    // doesn't send it — returns previewSubject/previewBodyHtml instead, for
-    // a review step before /api/leads/[id]/send-followup actually sends.
-    previewOnly?: boolean;
   };
 
   const sb = createSupabaseClient();
@@ -65,8 +61,6 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   let sent = false;
   let sendError: string | null = null;
-  let previewSubject = "";
-  let previewBodyHtml = "";
 
   // Builder-trade leads can get Lucky's video intro dropped into the email
   // that goes out once a meeting's actually booked on the call — now an
@@ -112,26 +106,21 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }
 
     if (resolvedSubject && resolvedBody) {
-      const finalBody = fillMeetingLink(resolvedBody, meetingLink);
-      if (previewOnly) {
-        previewSubject = resolvedSubject;
-        previewBodyHtml = finalBody;
-      } else {
-        try {
-          await sendResendFollowup(lead as Lead, resolvedSubject, finalBody, "meeting_booked_confirmation");
-          sent = true;
-          updates.last_followup = today;
-          updates.followup_count = (lead.followup_count || 0) + 1;
-          if (meetingBooked) {
-            const contactName = lead.contact_name && lead.contact_name !== "there" ? lead.contact_name : "";
-            await sendReminderSms(
-              lead.phone,
-              `Hey${contactName ? ` ${contactName}` : ""}, it's Lucky from LS Growth - confirming our meeting on ${formatMeetingClockTime(meetingStartISO)}.${meetingLink ? ` ${meetingLink}` : ""}`
-            );
-          }
-        } catch (e) {
-          sendError = e instanceof Error ? e.message : "Send failed";
+      try {
+        const finalBody = fillMeetingLink(resolvedBody, meetingLink);
+        await sendResendFollowup(lead as Lead, resolvedSubject, finalBody, "meeting_booked_confirmation");
+        sent = true;
+        updates.last_followup = today;
+        updates.followup_count = (lead.followup_count || 0) + 1;
+        if (meetingBooked) {
+          const contactName = lead.contact_name && lead.contact_name !== "there" ? lead.contact_name : "";
+          await sendReminderSms(
+            lead.phone,
+            `Hey${contactName ? ` ${contactName}` : ""}, it's Lucky from LS Growth - confirming our meeting on ${formatMeetingClockTime(meetingStartISO)}.${meetingLink ? ` ${meetingLink}` : ""}`
+          );
         }
+      } catch (e) {
+        sendError = e instanceof Error ? e.message : "Send failed";
       }
     }
   }
@@ -163,5 +152,5 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     await sb.from("leads").update(updates).eq("lead_id", params.id);
   }
 
-  return NextResponse.json({ sent, sendError, meetingBooked, meetingLink, meetingError, meetingStartISO, previewSubject, previewBodyHtml });
+  return NextResponse.json({ sent, sendError, meetingBooked, meetingLink, meetingError, meetingStartISO });
 }
