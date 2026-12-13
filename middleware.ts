@@ -72,7 +72,8 @@ export async function middleware(req: NextRequest) {
     pathname === "/api/admin/rank-sheets-today" ||
     pathname === "/api/admin/rename-sheets" ||
     pathname === "/api/admin/notify" ||
-    pathname === "/api/admin/automation-status"
+    pathname === "/api/admin/automation-status" ||
+    pathname === "/api/admin/tmp-run-invoice"
   ) {
     return NextResponse.next();
   }
