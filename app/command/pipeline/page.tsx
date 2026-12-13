@@ -2,6 +2,7 @@ import { createSupabaseClient, fetchAllRows } from "@/lib/supabase";
 import { Lead, EmailEvent, EmailSend, EngagementSummary } from "@/lib/types";
 import CommandTopbar from "@/components/CommandTopbar";
 import PipelineBoard from "@/components/PipelineBoard";
+import PipelineSourceSwitcher from "@/components/PipelineSourceSwitcher";
 
 export const revalidate = 0;
 
@@ -64,31 +65,32 @@ export default async function CommandPipelinePage() {
   const metaAdsLeads = leads.filter((l) => l.source === "meta_ads" && !l.post_call_stage);
   const metaAdsSections = [{ key: "all", label: "All Leads", leads: metaAdsLeads }];
 
+  const metaAdsBoard = metaAdsLeads.length === 0 ? (
+    <div className="surface-card" style={{ padding: 32, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+      No Meta ad leads yet.
+    </div>
+  ) : (
+    <PipelineBoard sections={metaAdsSections} columns={META_ADS_COLUMNS} engagement={engagement} sends={sendsByLead} activeSource="meta_ads" />
+  );
+
+  const coldCallBoard = pipelineLeads.length === 0 ? (
+    <div className="surface-card" style={{ padding: 32, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
+      No leads in the pipeline yet.
+    </div>
+  ) : (
+    <PipelineBoard sections={sections} columns={COLD_CALL_COLUMNS} engagement={engagement} sends={sendsByLead} activeSource="cold_call" />
+  );
+
   return (
     <div>
       <CommandTopbar title="PIPELINE" subtitle="Every lead that's come in, and what stage they're at" />
-      <div style={{ padding: "20px 28px 60px", display: "flex", flexDirection: "column", gap: 32 }}>
-        <div>
-          <h2 style={{ fontSize: 13, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>Cold Call</h2>
-          {pipelineLeads.length === 0 ? (
-            <div className="surface-card" style={{ padding: 32, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
-              No leads in the pipeline yet.
-            </div>
-          ) : (
-            <PipelineBoard sections={sections} columns={COLD_CALL_COLUMNS} engagement={engagement} sends={sendsByLead} activeSource="cold_call" />
-          )}
-        </div>
-
-        <div>
-          <h2 style={{ fontSize: 13, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 12 }}>Meta Ads (LS Growth's own leads)</h2>
-          {metaAdsLeads.length === 0 ? (
-            <div className="surface-card" style={{ padding: 32, textAlign: "center", color: "#94a3b8", fontSize: 13 }}>
-              No Meta ad leads yet.
-            </div>
-          ) : (
-            <PipelineBoard sections={metaAdsSections} columns={META_ADS_COLUMNS} engagement={engagement} sends={sendsByLead} activeSource="meta_ads" />
-          )}
-        </div>
+      <div style={{ padding: "20px 28px 60px" }}>
+        <PipelineSourceSwitcher
+          options={[
+            { key: "meta_ads", label: "Meta Ads (LS Growth's own leads)", board: metaAdsBoard },
+            { key: "cold_call", label: "Cold Call", board: coldCallBoard },
+          ]}
+        />
       </div>
     </div>
   );
