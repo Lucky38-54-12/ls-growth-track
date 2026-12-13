@@ -75,7 +75,8 @@ export async function middleware(req: NextRequest) {
     pathname === "/api/admin/automation-status" ||
     pathname === "/api/admin/generate-invoice" ||
     pathname === "/api/admin/check-page-access" ||
-    pathname === "/api/admin/subscribe-page-leadgen"
+    pathname === "/api/admin/subscribe-page-leadgen" ||
+    pathname === "/api/admin/backfill-own-meta-leads"
   ) {
     return NextResponse.next();
   }

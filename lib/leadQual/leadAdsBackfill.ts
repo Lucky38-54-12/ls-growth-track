@@ -29,7 +29,7 @@ interface LeadgenForm {
 // Facebook Lead Ad forms are listed per-Page, not per-ad-account — this is
 // the same Page connection already stored for Messenger, reused here since
 // leadgen access rides on the same Page Access Token.
-async function fetchLeadFormsForPage(pageId: string, pageAccessToken: string): Promise<LeadgenForm[]> {
+export async function fetchLeadFormsForPage(pageId: string, pageAccessToken: string): Promise<LeadgenForm[]> {
   const forms: LeadgenForm[] = [];
   let url: string | null =
     `https://graph.facebook.com/v20.0/${pageId}/leadgen_forms?fields=id,name&limit=100&access_token=${encodeURIComponent(pageAccessToken)}`;
@@ -45,7 +45,7 @@ async function fetchLeadFormsForPage(pageId: string, pageAccessToken: string): P
   return forms;
 }
 
-interface HistoricalLead {
+export interface HistoricalLead {
   id: string;
   created_time: string;
   field_data: LeadgenField[];
@@ -54,7 +54,7 @@ interface HistoricalLead {
 // Same pagination shape as fetchLeadFormsForPage — Meta's Graph API caps
 // each page of results and hands back a `paging.next` URL (already carrying
 // the access token) to walk through the rest.
-async function fetchLeadsForForm(formId: string, pageAccessToken: string): Promise<HistoricalLead[]> {
+export async function fetchLeadsForForm(formId: string, pageAccessToken: string): Promise<HistoricalLead[]> {
   const leads: HistoricalLead[] = [];
   let url: string | null =
     `https://graph.facebook.com/v20.0/${formId}/leads?fields=id,created_time,field_data&limit=100&access_token=${encodeURIComponent(pageAccessToken)}`;
