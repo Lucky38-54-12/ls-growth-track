@@ -453,10 +453,11 @@ function plainToHtml(text: string): string {
 // /dashboard/cold-call page generates, ready to review and send in one
 // click. No separate "generate" button to find or click first.
 function AutoFollowUpPanel({
-  lead, loading, error, draft, sending, onChange, onSend, onClose,
+  lead, loading, error, draft, meetingDateTime, sending, onChange, onMeetingDateTimeChange, onSend, onClose,
 }: {
   lead: Lead; loading: boolean; error: string | null; draft: { subject: string; bodyText: string } | null;
-  sending: boolean; onChange: (draft: { subject: string; bodyText: string }) => void;
+  meetingDateTime: string; sending: boolean; onChange: (draft: { subject: string; bodyText: string }) => void;
+  onMeetingDateTimeChange: (value: string) => void;
   onSend: () => void; onClose: () => void;
 }) {
   return (
@@ -479,6 +480,19 @@ function AutoFollowUpPanel({
         {error && <p style={{ fontSize: 13, color: "#dc2626" }}>{error}</p>}
         {draft && (
           <>
+            <label style={{ fontSize: 10.5, fontWeight: 700, color: L.muted }}>MEETING DATE/TIME</label>
+            <p style={{ fontSize: 10.5, color: L.dimmed, margin: 0 }}>
+              The email may have guessed this wrong — set or fix it here, same as the cold-call page. Leave it set to book the real calendar invite when you send.
+            </p>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <CalendarClock style={{ width: 13, height: 13, color: L.dimmed, flexShrink: 0 }} />
+              <input
+                type="datetime-local"
+                value={meetingDateTime}
+                onChange={(e) => onMeetingDateTimeChange(e.target.value)}
+                style={{ fontSize: 12, padding: "6px 8px", border: `1px solid ${L.border}`, borderRadius: 6, flex: 1 }}
+              />
+            </div>
             <label style={{ fontSize: 10.5, fontWeight: 700, color: L.muted }}>SUBJECT</label>
             <input
               value={draft.subject}
@@ -527,6 +541,7 @@ export default function PipelineBoard({
 
   const [autoDraftLead, setAutoDraftLead] = useState<Lead | null>(null);
   const [autoDraft, setAutoDraft] = useState<{ subject: string; bodyText: string } | null>(null);
+  const [autoMeetingDateTime, setAutoMeetingDateTime] = useState("");
   const [autoDraftLoading, setAutoDraftLoading] = useState(false);
   const [autoDraftError, setAutoDraftError] = useState<string | null>(null);
   const [autoSending, setAutoSending] = useState(false);
@@ -594,6 +609,7 @@ export default function PipelineBoard({
     if (columnKey === "booked") {
       setAutoDraftLead(lead);
       setAutoDraft(null);
+      setAutoMeetingDateTime("");
       setAutoDraftError(null);
       setAutoDraftLoading(true);
       try {
@@ -620,15 +636,24 @@ export default function PipelineBoard({
       const res = await fetch(`/api/leads/${autoDraftLead.lead_id}/followup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subject: autoDraft.subject, bodyHtml: plainToHtml(autoDraft.bodyText) }),
+        body: JSON.stringify({
+          subject: autoDraft.subject,
+          bodyHtml: plainToHtml(autoDraft.bodyText),
+          meetingDateTime: autoMeetingDateTime || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok || data.sendError) {
         setAutoDraftError(data.error || data.sendError || "Send failed.");
         return;
       }
+      if (data.meetingError) {
+        setAutoDraftError(`Email sent, but calendar booking failed: ${data.meetingError}`);
+        return;
+      }
       setAutoDraftLead(null);
       setAutoDraft(null);
+      setAutoMeetingDateTime("");
     } catch {
       setAutoDraftError("Send failed, try again.");
     } finally {
@@ -651,10 +676,12 @@ export default function PipelineBoard({
         loading={autoDraftLoading}
         error={autoDraftError}
         draft={autoDraft}
+        meetingDateTime={autoMeetingDateTime}
         sending={autoSending}
         onChange={setAutoDraft}
+        onMeetingDateTimeChange={setAutoMeetingDateTime}
         onSend={handleAutoSend}
-        onClose={() => { setAutoDraftLead(null); setAutoDraft(null); setAutoDraftError(null); }}
+        onClose={() => { setAutoDraftLead(null); setAutoDraft(null); setAutoMeetingDateTime(""); setAutoDraftError(null); }}
       />
     )}
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
