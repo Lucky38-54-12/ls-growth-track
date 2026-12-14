@@ -25,6 +25,11 @@ function daysAgo(dateStr: string | null | undefined): string | null {
 }
 const NO_CLOSE_STATUSES = new Set(["sequence_complete", "not_interested", "bounced"]);
 const COLD_CALL_EMAIL_SENT_STATUSES = new Set(["contacted", "followup_1_sent", "followup_2_sent", "replied"]);
+// Everything between "just came in" and an outcome (contacted, meeting
+// booked, call done, proposal out) folds into the single "Qualified"
+// column here — matches Meta's own Leads Centre, which doesn't track that
+// level of granularity either.
+const META_ADS_QUALIFIED_STATUSES = new Set(["contacted", "booked", "discovery_done", "proposal_sent"]);
 
 type Column = { key: string; label: string };
 type Section = { key: string; label: string; leads: Lead[] };
@@ -33,8 +38,15 @@ function groupByStatus(leads: Lead[], columns: Column[], activeSource: string): 
   const grouped: Record<string, Lead[]> = {};
   for (const col of columns) grouped[col.key] = [];
   for (const lead of leads) {
-    let key = NO_CLOSE_STATUSES.has(lead.status) ? "no_close" : lead.status;
-    if (activeSource === "cold_call" && COLD_CALL_EMAIL_SENT_STATUSES.has(key)) key = "contacted";
+    let key: string;
+    if (activeSource === "meta_ads") {
+      if (META_ADS_QUALIFIED_STATUSES.has(lead.status)) key = "contacted";
+      else if (lead.status === "no_close") key = "not_interested"; // manually dragged "lost" reads the same as Meta's Not Keen
+      else key = lead.status;
+    } else {
+      key = NO_CLOSE_STATUSES.has(lead.status) ? "no_close" : lead.status;
+      if (activeSource === "cold_call" && COLD_CALL_EMAIL_SENT_STATUSES.has(key)) key = "contacted";
+    }
     if (grouped[key]) grouped[key].push(lead);
     else grouped[columns[0].key].push(lead);
   }
@@ -502,6 +514,8 @@ export default function PipelineBoard({
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       {sections.map(section => {
         const grouped = groupByStatus(section.leads, columns, activeSource);
+        const convertedCount = (grouped.closed || []).length;
+        const conversionRate = section.leads.length ? Math.round((convertedCount / section.leads.length) * 100) : null;
         return (
           <div key={section.key} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -509,6 +523,13 @@ export default function PipelineBoard({
               <span style={{ fontSize: 10.5, fontWeight: 700, padding: "1px 7px", background: "#e2e8f0", color: L.muted }}>{section.leads.length}</span>
               <div style={{ flex: 1, height: 1, background: L.border }} />
             </div>
+            {activeSource === "meta_ads" && (
+              <div style={{ display: "flex", gap: 18, fontSize: 11.5, color: L.muted, marginBottom: 2 }}>
+                <span>Intake leads: <strong style={{ color: L.text }}>{section.leads.length}</strong></span>
+                <span>Converted leads: <strong style={{ color: L.text }}>{convertedCount}</strong></span>
+                <span>Conversion rate: <strong style={{ color: L.text }}>{conversionRate === null ? "—" : `${conversionRate}%`}</strong></span>
+              </div>
+            )}
             <div style={{ display: "flex", gap: 12, alignItems: "start", overflowX: "auto", paddingBottom: 8 }}>
               {columns.map(col => {
                 const dropKey = `${section.key}:${col.key}`;

@@ -19,20 +19,18 @@ const COLD_CALL_COLUMNS: { key: string; label: string }[] = [
   { key: "no_close", label: "No Close" },
 ];
 
-// LS Growth's own Meta-ad leads (prospects for the agency itself, not a
-// client's customers) use the same `status` values as cold-call leads, just
-// relabelled for this context — a brand-new lead starts at "not_contacted"
-// here and that IS the first column, unlike cold-call where it's excluded.
-// "contacted" (not "called") matches what /api/leads/[id]/followup actually
-// sets for any non-cold_call source once a follow-up goes out.
+// Mirrors Meta's own Leads Centre pipeline (Intake / Qualified / Not Keen /
+// No Pick Up / Converted) so the view here matches what Lucky already
+// scans there. groupByStatus in PipelineBoard folds contacted/booked/
+// discovery_done/proposal_sent all into "Qualified" for activeSource
+// "meta_ads" — Meta's own board doesn't track that level of granularity
+// either.
 const META_ADS_COLUMNS: { key: string; label: string }[] = [
-  { key: "not_contacted", label: "New Lead" },
-  { key: "contacted", label: "Contacted" },
-  { key: "booked", label: "Call Booked" },
-  { key: "discovery_done", label: "Call Done" },
-  { key: "proposal_sent", label: "Proposal Sent" },
-  { key: "closed", label: "Closed – Won" },
-  { key: "no_close", label: "Closed – Lost" },
+  { key: "not_contacted", label: "Intake" },
+  { key: "contacted", label: "Qualified" },
+  { key: "not_interested", label: "Not Keen" },
+  { key: "no_pickup", label: "No Pick Up" },
+  { key: "closed", label: "Converted" },
 ];
 
 // Deliberately just the board itself — no Discovery/No-Show tabs. The full
