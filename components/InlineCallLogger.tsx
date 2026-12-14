@@ -149,6 +149,11 @@ export default function InlineCallLogger({ lead, onSaved }: { lead: Lead; onSave
             onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
             style={{ fontSize: 12, padding: "6px 8px", border: `1px solid ${L.border}`, borderRadius: 6, fontWeight: 700 }}
           />
+          {draft.bodyText.includes("[MEETING LINK]") && (
+            <p style={{ fontSize: 10.5, color: L.dimmed, margin: 0 }}>
+              "[MEETING LINK]" gets swapped for the real Google Meet link automatically once you send — it's not booked yet, so there's nothing to show here.
+            </p>
+          )}
           <textarea
             value={draft.bodyText}
             onChange={(e) => setDraft({ ...draft, bodyText: e.target.value })}
