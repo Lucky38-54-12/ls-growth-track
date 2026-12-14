@@ -28,6 +28,7 @@ const META_ADS_COLUMNS: { key: string; label: string }[] = [
   { key: "not_contacted", label: "Intake" },
   { key: "contacted", label: "Qualified" },
   { key: "booked", label: "Call Booked" },
+  { key: "no_show", label: "No Show" },
   { key: "not_interested", label: "Not Keen" },
   { key: "no_pickup", label: "No Pick Up" },
   { key: "closed", label: "Converted" },
