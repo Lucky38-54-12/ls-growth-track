@@ -78,16 +78,15 @@ ${notesBlock}
 ---
 
 Write a short follow-up email. Rules:
-- Reference what was actually said on the call — make it feel like a natural recap
-- 2–4 sentences. Human, not salesy.
 - First <p> is the greeting ("Hey Mike," or "Hi,")
+- If the notes mention a day/time for an upcoming call (e.g. "6pm tmrw", "1pm tomorrow") — the very next <p> after the greeting confirms it: "Looking forward to our chat [day] at [time]. Here's the link to join:" followed by its own <p> containing exactly [MEETING LINK] and nothing else. Do this BEFORE any recap content. If no day/time is mentioned anywhere in the notes, skip this entirely — don't invent a meeting that wasn't actually booked.
+- After that (or straight after the greeting if there's no meeting), reference what was actually said on the call — make it feel like a natural recap. 2–4 sentences, human, not salesy.
 - Never use: "circle back", "hope this finds you well", "I wanted to reach out", "just checking in", "following up on my last email"
 - No sign-off (added separately)
-- HTML: only <p> and <a> tags
-- Subject: 4–6 words, real and specific, no "Following up"${videoLine}
+- HTML: only <p> and <a> tags${videoLine}
 
 Respond ONLY with valid JSON, no markdown:
-{"subject": "", "bodyHtml": ""}`);
+{"bodyHtml": ""}`);
 
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -102,10 +101,14 @@ Respond ONLY with valid JSON, no markdown:
   if (!match) return null;
 
   const parsed = JSON.parse(match[0]);
+  // Subject is fixed, not AI-generated — "Quick chat, {first name}" every
+  // time, per Lucky (2026-12-15); leaving it to the model produced
+  // inconsistent subjects call to call.
+  const firstName = (lead.contact_name && lead.contact_name !== "there" ? lead.contact_name : lead.company).split(" ")[0];
   // Same em/en dash habit documented in lib/ai.ts — prompt wording alone
   // doesn't reliably stop it, so strip deterministically before this ever
   // reaches a send.
-  return { subject: stripDashes(parsed.subject || ""), bodyHtml: stripDashes(parsed.bodyHtml || "") };
+  return { subject: `Quick chat, ${firstName}`, bodyHtml: stripDashes(parsed.bodyHtml || "") };
 }
 
 // Video-intro email sent to Builder-trade leads once a meeting's booked on

@@ -447,6 +447,11 @@ function plainToHtml(text: string): string {
   return `<p>${text.trim().replace(/\n\n+/g, "</p><p>").replace(/\n/g, "<br/>")}</p>`;
 }
 
+// Matches the signature sendResendFollowup (lib/email.ts) appends to every
+// outgoing email itself — shown in the review panel for an accurate
+// preview, stripped back off before the actual send so it isn't doubled.
+const SIGN_OFF = "Cheers,\nLucky\nFounder, LS Growth\n021 028 20190 | lsgrowth.agency";
+
 // Slides in from the right the moment a card gets dragged into "Call
 // Booked" — reads whatever notes are already on the lead (no extra typing,
 // no date picker) and crafts the same kind of follow-up email the
@@ -620,7 +625,11 @@ export default function PipelineBoard({
         });
         const genData = await genRes.json();
         if (!genRes.ok) setAutoDraftError(genData.error || "Couldn't generate an email.");
-        else setAutoDraft({ subject: genData.subject, bodyText: htmlToPlain(genData.bodyHtml) });
+        // sendResendFollowup (called on send) always appends this exact
+        // signature itself — shown here too so what's reviewed matches
+        // what actually goes out, and stripped back off in handleAutoSend
+        // before sending so it isn't duplicated.
+        else setAutoDraft({ subject: genData.subject, bodyText: `${htmlToPlain(genData.bodyHtml)}\n\n${SIGN_OFF}` });
       } catch {
         setAutoDraftError("Couldn't generate an email, try again.");
       } finally {
@@ -633,12 +642,15 @@ export default function PipelineBoard({
     if (!autoDraftLead || !autoDraft) return;
     setAutoSending(true);
     try {
+      const bodyWithoutSignOff = autoDraft.bodyText.endsWith(SIGN_OFF)
+        ? autoDraft.bodyText.slice(0, -SIGN_OFF.length).trim()
+        : autoDraft.bodyText;
       const res = await fetch(`/api/leads/${autoDraftLead.lead_id}/followup`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           subject: autoDraft.subject,
-          bodyHtml: plainToHtml(autoDraft.bodyText),
+          bodyHtml: plainToHtml(bodyWithoutSignOff),
           meetingDateTime: autoMeetingDateTime || undefined,
         }),
       });
