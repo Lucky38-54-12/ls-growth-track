@@ -65,7 +65,12 @@ function LeadCard({
   const ev = engagement[lead.lead_id];
   const isDue = nextStepFor(lead) !== null;
   const lastTouchpoint = daysAgo(lead.last_followup || lead.date_contacted);
-  const noteEntries = cleanNotes(lead.notes);
+  // The "[meta_leadgen:XXXX]" marker own-Meta-leads ingestion stores for
+  // webhook dedupe (lib/ownMetaLeads.ts) has no real text of its own — left
+  // in, it became the "latest note" on every freshly-imported lead with no
+  // call logged yet, rendering as a blank sticky-note line that looked like
+  // the notes feature itself had broken.
+  const noteEntries = cleanNotes(lead.notes).filter((n) => !/^meta_leadgen:/.test(n.label));
   const meetingTime = extractMeetingTime(noteEntries);
   const latestNote = noteEntries[noteEntries.length - 1] || null;
   const olderNotes = noteEntries.slice(0, -1);
