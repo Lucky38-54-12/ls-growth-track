@@ -435,6 +435,85 @@ function KanbanColumn({
   );
 }
 
+function htmlToPlain(html: string): string {
+  return html
+    .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .trim();
+}
+
+function plainToHtml(text: string): string {
+  return `<p>${text.trim().replace(/\n\n+/g, "</p><p>").replace(/\n/g, "<br/>")}</p>`;
+}
+
+// Slides in from the right the moment a card gets dragged into "Call
+// Booked" — reads whatever notes are already on the lead (no extra typing,
+// no date picker) and crafts the same kind of follow-up email the
+// /dashboard/cold-call page generates, ready to review and send in one
+// click. No separate "generate" button to find or click first.
+function AutoFollowUpPanel({
+  lead, loading, error, draft, sending, onChange, onSend, onClose,
+}: {
+  lead: Lead; loading: boolean; error: string | null; draft: { subject: string; bodyText: string } | null;
+  sending: boolean; onChange: (draft: { subject: string; bodyText: string }) => void;
+  onSend: () => void; onClose: () => void;
+}) {
+  return (
+    <div
+      style={{
+        position: "fixed", top: 0, right: 0, height: "100vh", width: 400, maxWidth: "92vw",
+        background: L.surface, borderLeft: `1px solid ${L.border}`, boxShadow: "-8px 0 24px rgba(15,23,42,0.12)",
+        zIndex: 1000, display: "flex", flexDirection: "column",
+      }}
+    >
+      <div style={{ padding: "14px 16px", borderBottom: `1px solid ${L.border}`, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div>
+          <p style={{ fontSize: 13, fontWeight: 800, color: L.text }}>{lead.company}</p>
+          <p style={{ fontSize: 11, color: L.muted, marginTop: 2 }}>Call booked — review the follow-up before it sends</p>
+        </div>
+        <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: L.muted, lineHeight: 1 }}>×</button>
+      </div>
+      <div style={{ flex: 1, overflowY: "auto", padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+        {loading && <p style={{ fontSize: 13, color: L.muted }}>Reading notes and writing the follow-up…</p>}
+        {error && <p style={{ fontSize: 13, color: "#dc2626" }}>{error}</p>}
+        {draft && (
+          <>
+            <label style={{ fontSize: 10.5, fontWeight: 700, color: L.muted }}>SUBJECT</label>
+            <input
+              value={draft.subject}
+              onChange={(e) => onChange({ ...draft, subject: e.target.value })}
+              style={{ fontSize: 13, padding: "8px 10px", border: `1px solid ${L.border}`, borderRadius: 6, fontWeight: 700 }}
+            />
+            <label style={{ fontSize: 10.5, fontWeight: 700, color: L.muted }}>EMAIL</label>
+            <textarea
+              value={draft.bodyText}
+              onChange={(e) => onChange({ ...draft, bodyText: e.target.value })}
+              rows={14}
+              style={{ fontSize: 12.5, padding: "8px 10px", border: `1px solid ${L.border}`, borderRadius: 6, resize: "vertical", fontFamily: "inherit", lineHeight: 1.5, flex: 1 }}
+            />
+          </>
+        )}
+      </div>
+      {draft && (
+        <div style={{ padding: 16, borderTop: `1px solid ${L.border}` }}>
+          <button
+            onClick={onSend}
+            disabled={sending}
+            style={{
+              width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
+              fontSize: 13, fontWeight: 700, color: "#fff", background: "#15803d",
+              border: "none", borderRadius: 8, padding: "10px 14px", cursor: "pointer", opacity: sending ? 0.6 : 1,
+            }}
+          >
+            <Send style={{ width: 13, height: 13 }} /> {sending ? "Sending…" : "Yeah, send it"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PipelineBoard({
   sections: initialSections, columns, engagement, sends = {}, activeSource,
 }: {
@@ -445,6 +524,12 @@ export default function PipelineBoard({
   const draggingId = useRef<string | null>(null);
   const [dragOverKey, setDragOverKey] = useState<string | null>(null);
   const [followUpId, setFollowUpId] = useState<string | null>(null);
+
+  const [autoDraftLead, setAutoDraftLead] = useState<Lead | null>(null);
+  const [autoDraft, setAutoDraft] = useState<{ subject: string; bodyText: string } | null>(null);
+  const [autoDraftLoading, setAutoDraftLoading] = useState(false);
+  const [autoDraftError, setAutoDraftError] = useState<string | null>(null);
+  const [autoSending, setAutoSending] = useState(false);
 
   const followUpLead = followUpId
     ? sections.flatMap(s => s.leads).find(l => l.lead_id === followUpId) || null
@@ -503,6 +588,51 @@ export default function PipelineBoard({
     } catch (err) {
       console.error("Status save failed:", err);
       alert(`Couldn't save: ${err instanceof Error ? err.message : "unknown error"} — refresh and try again.`);
+      return;
+    }
+
+    if (columnKey === "booked") {
+      setAutoDraftLead(lead);
+      setAutoDraft(null);
+      setAutoDraftError(null);
+      setAutoDraftLoading(true);
+      try {
+        const genRes = await fetch(`/api/leads/${id}/generate-followup`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ callNotes: "" }),
+        });
+        const genData = await genRes.json();
+        if (!genRes.ok) setAutoDraftError(genData.error || "Couldn't generate an email.");
+        else setAutoDraft({ subject: genData.subject, bodyText: htmlToPlain(genData.bodyHtml) });
+      } catch {
+        setAutoDraftError("Couldn't generate an email, try again.");
+      } finally {
+        setAutoDraftLoading(false);
+      }
+    }
+  }
+
+  async function handleAutoSend() {
+    if (!autoDraftLead || !autoDraft) return;
+    setAutoSending(true);
+    try {
+      const res = await fetch(`/api/leads/${autoDraftLead.lead_id}/followup`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subject: autoDraft.subject, bodyHtml: plainToHtml(autoDraft.bodyText) }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.sendError) {
+        setAutoDraftError(data.error || data.sendError || "Send failed.");
+        return;
+      }
+      setAutoDraftLead(null);
+      setAutoDraft(null);
+    } catch {
+      setAutoDraftError("Send failed, try again.");
+    } finally {
+      setAutoSending(false);
     }
   }
 
@@ -513,6 +643,18 @@ export default function PipelineBoard({
         leadId={followUpLead.lead_id}
         company={followUpLead.company}
         onClose={() => setFollowUpId(null)}
+      />
+    )}
+    {autoDraftLead && (
+      <AutoFollowUpPanel
+        lead={autoDraftLead}
+        loading={autoDraftLoading}
+        error={autoDraftError}
+        draft={autoDraft}
+        sending={autoSending}
+        onChange={setAutoDraft}
+        onSend={handleAutoSend}
+        onClose={() => { setAutoDraftLead(null); setAutoDraft(null); setAutoDraftError(null); }}
       />
     )}
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
