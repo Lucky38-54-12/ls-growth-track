@@ -20,14 +20,14 @@ const COLD_CALL_COLUMNS: { key: string; label: string }[] = [
 ];
 
 // Mirrors Meta's own Leads Centre pipeline (Intake / Qualified / Not Keen /
-// No Pick Up / Converted) so the view here matches what Lucky already
-// scans there. groupByStatus in PipelineBoard folds contacted/booked/
-// discovery_done/proposal_sent all into "Qualified" for activeSource
-// "meta_ads" — Meta's own board doesn't track that level of granularity
-// either.
+// No Pick Up / Converted), plus a "Call Booked" stage Meta's board doesn't
+// track at all. groupByStatus in PipelineBoard folds contacted/
+// discovery_done/proposal_sent into "Qualified" for activeSource
+// "meta_ads" — "booked" gets its own column instead of folding in.
 const META_ADS_COLUMNS: { key: string; label: string }[] = [
   { key: "not_contacted", label: "Intake" },
   { key: "contacted", label: "Qualified" },
+  { key: "booked", label: "Call Booked" },
   { key: "not_interested", label: "Not Keen" },
   { key: "no_pickup", label: "No Pick Up" },
   { key: "closed", label: "Converted" },

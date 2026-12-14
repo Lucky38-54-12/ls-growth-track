@@ -25,11 +25,10 @@ function daysAgo(dateStr: string | null | undefined): string | null {
 }
 const NO_CLOSE_STATUSES = new Set(["sequence_complete", "not_interested", "bounced"]);
 const COLD_CALL_EMAIL_SENT_STATUSES = new Set(["contacted", "followup_1_sent", "followup_2_sent", "replied"]);
-// Everything between "just came in" and an outcome (contacted, meeting
-// booked, call done, proposal out) folds into the single "Qualified"
-// column here — matches Meta's own Leads Centre, which doesn't track that
-// level of granularity either.
-const META_ADS_QUALIFIED_STATUSES = new Set(["contacted", "booked", "discovery_done", "proposal_sent"]);
+// Contacted/call-done/proposal-out all fold into the single "Qualified"
+// column here, matching Meta's own Leads Centre (which doesn't track that
+// level of granularity) — "booked" gets its own dedicated column instead.
+const META_ADS_QUALIFIED_STATUSES = new Set(["contacted", "discovery_done", "proposal_sent"]);
 
 type Column = { key: string; label: string };
 type Section = { key: string; label: string; leads: Lead[] };
