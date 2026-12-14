@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseClient } from "@/lib/supabase";
 import { backfillLeadsForClient } from "@/lib/leadQual/leadAdsBackfill";
+import { backfillOwnMetaAdsLeads } from "@/lib/ownMetaLeads";
 import { notifySlack } from "@/lib/slackNotify";
 import { reportAutomationStatus } from "@/lib/automationStatus";
 
@@ -59,10 +60,23 @@ export async function GET(req: NextRequest) {
   const newLeads = results.filter((r) => r.imported > 0);
   const failed = results.filter((r) => r.error);
 
-  if (newLeads.length || failed.length) {
+  // Same safety net, but for LS Growth's own Meta Lead Ads (lib/ownMetaLeads.ts)
+  // instead of a client's — covers the exact same gap (webhook missed a
+  // submission, System User permissions changed, a retry that never landed).
+  let ownResult: { imported: number; error?: string } | null = null;
+  try {
+    const own = await backfillOwnMetaAdsLeads();
+    ownResult = { imported: own.leadsImported };
+  } catch (err: any) {
+    ownResult = { imported: 0, error: err?.message || "unknown error" };
+  }
+
+  if (newLeads.length || failed.length || (ownResult && (ownResult.imported > 0 || ownResult.error))) {
     const lines = [
       ...newLeads.map((r) => `+${r.imported} new lead${r.imported === 1 ? "" : "s"} — ${r.client}`),
       ...failed.map((r) => `⚠️ ${r.client} sync failed: ${r.error}`),
+      ...(ownResult?.imported ? [`+${ownResult.imported} new lead${ownResult.imported === 1 ? "" : "s"} — LS Growth Agency (own Meta ads)`] : []),
+      ...(ownResult?.error ? [`⚠️ LS Growth Agency's own Meta ads sync failed: ${ownResult.error}`] : []),
     ];
     await notifySlack(`📋 Daily lead-qual sync\n${lines.join("\n")}`);
   }
@@ -70,9 +84,9 @@ export async function GET(req: NextRequest) {
   await reportAutomationStatus(
     sb,
     "lead-qual-sync",
-    failed.length > 0 ? "error" : "ok",
-    `Checked ${results.length} client(s), ${newLeads.length} with new leads, ${failed.length} error(s).`
+    failed.length > 0 || ownResult?.error ? "error" : "ok",
+    `Checked ${results.length} client(s), ${newLeads.length} with new leads, ${failed.length} error(s). Own Meta ads: ${ownResult?.imported ?? 0} new lead(s)${ownResult?.error ? `, error: ${ownResult.error}` : ""}.`
   );
 
-  return NextResponse.json({ results });
+  return NextResponse.json({ results, ownMetaAds: ownResult });
 }
