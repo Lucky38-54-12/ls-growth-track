@@ -7,6 +7,12 @@ import { createSupabaseClient } from "./supabase";
 
 const FROM = `Lucky <${process.env.GMAIL_USER}>`;
 const ZOHO_FROM = `Lucky <${process.env.ZOHO_EMAIL_USER}>`;
+// GMAIL_USER is actually lsgrowthagency.co@gmail.com (the IMAP/drafting
+// account), not Lucky's own inbox — bccing these per-lead sends there meant
+// he never actually saw a copy of them anywhere he checks. Hardcoded
+// separately from GMAIL_USER (2026-12-15) rather than changing that var,
+// which also drives IMAP auth/Gmail drafting across the app.
+const LUCKY_PERSONAL_EMAIL = "lucky@lsgrowth.agency";
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.lsgrowth.agency";
 export const BOOKING_URL = process.env.BOOKING_URL || "https://lsgrowth.agency/book";
 const LOGO_URL = `${APP_URL}/logo.png`;
@@ -267,7 +273,7 @@ ${filledBody}
   // show up in his inbox the way they did before moving off Gmail SMTP —
   // he was checking his Sent folder for leads he'd just called and finding
   // nothing there once these switched to Resend.
-  const resendId = await sendBulkMail({ to: lead.email, subject, html, text, bcc: process.env.GMAIL_USER, leadId: lead.lead_id });
+  const resendId = await sendBulkMail({ to: lead.email, subject, html, text, bcc: LUCKY_PERSONAL_EMAIL, leadId: lead.lead_id });
   await logSend(lead.lead_id, step, subject, html, resendId);
 }
 
@@ -283,7 +289,7 @@ ${filledBody}
   <p>Cheers,<br>Lucky<br>Founder, LS Growth<br>021 028 20190 | lsgrowth.agency</p>
 </div>`;
   const text = htmlToText(filledBody);
-  const resendId = await sendBulkMail({ to: lead.email, subject, html, text, bcc: process.env.GMAIL_USER, from: BOOKINGS_FROM, leadId: lead.lead_id });
+  const resendId = await sendBulkMail({ to: lead.email, subject, html, text, bcc: LUCKY_PERSONAL_EMAIL, from: BOOKINGS_FROM, leadId: lead.lead_id });
   await logSend(lead.lead_id, step, subject, html, resendId);
 }
 
