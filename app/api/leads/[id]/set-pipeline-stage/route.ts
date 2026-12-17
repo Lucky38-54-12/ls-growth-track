@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseClient } from "@/lib/supabase";
 import { firstTouchpointDate } from "@/lib/followUpCadence";
+import { notifySlack } from "@/lib/slackNotify";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "invalid column" }, { status: 400 });
   }
 
-  const { data: lead, error: fetchError } = await sb.from("leads").select("post_call_outcome, post_call_stage").eq("lead_id", params.id).single();
+  const { data: lead, error: fetchError } = await sb.from("leads").select("post_call_outcome, post_call_stage, company, contact_name").eq("lead_id", params.id).single();
   if (fetchError || !lead) return NextResponse.json({ error: "Lead not found" }, { status: 404 });
 
   let update: Record<string, unknown> = {};
@@ -43,5 +44,17 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const { error } = await sb.from("leads").update(update).eq("lead_id", params.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+
+  // Dragging onto this column is a manual flag on the cold-call pipeline
+  // board, separate from the automatic onboarding_clients creation that
+  // fires off logging a sales call as closed (lib/logSalesCall.ts) — this
+  // ping is just so a lead marked this way on the pipeline board doesn't
+  // sit unnoticed if no sales call ever got logged for it.
+  if (column === "onboarding" && lead.post_call_stage !== "onboarding") {
+    notifySlack(
+      `🟢 *${lead.company || lead.contact_name || "A lead"}* was moved to Onboarding on the pipeline board.\nIf a sales call hasn't been logged for them yet, there's no onboarding_clients record or kickoff email — log the call to kick that off, or check /command/onboarding.`
+    );
+  }
+
   return NextResponse.json({ ok: true, update });
 }

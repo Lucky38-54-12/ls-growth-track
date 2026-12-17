@@ -244,6 +244,25 @@ export async function sendMorningBrief(force = false): Promise<{ sent: boolean; 
   ]);
   const sheetLines = await getColdCallSheetBrief(sb, allLeads, force);
 
+  // Flags which of today's meetings is an onboarding call still owed to a
+  // client, by matching the calendar attendee's email against
+  // onboarding_clients — so the one daily brief Lucky already gets doubles
+  // as the "hey, this one's an onboarding call" nudge, instead of a second
+  // cron job watching the calendar on its own (there's no free Vercel cron
+  // slot, and this piggybacks on a fetch the brief already makes).
+  const attendeeEmails = [...new Set(events.map((e) => e.attendeeEmail?.toLowerCase()).filter(Boolean))] as string[];
+  const onboardingByEmail = new Map<string, { company: string }>();
+  if (attendeeEmails.length > 0) {
+    const { data: pendingOnboardings } = await sb
+      .from("onboarding_clients")
+      .select("company, email")
+      .is("onboarding_call_completed_at", null)
+      .in("email", attendeeEmails);
+    for (const row of pendingOnboardings || []) {
+      if (row.email) onboardingByEmail.set(row.email.toLowerCase(), { company: row.company });
+    }
+  }
+
   const todayStr = todayNZT;
   const pipelineLeads = allLeads.filter((l) => !(l.source === "cold_call" && l.status === "not_contacted"));
   const repliedLeads = pipelineLeads.filter((l) => l.status === "replied");
@@ -259,7 +278,9 @@ export async function sendMorningBrief(force = false): Promise<{ sent: boolean; 
     for (const ev of events) {
       const timeStr = ev.allDay ? "all day" : timeFmt.format(new Date(ev.startISO)).replace(" ", "").toLowerCase();
       const who = ev.attendeeName || ev.attendeeEmail || "";
-      lines.push(`• ${timeStr} — ${ev.summary}${who ? ` (${who})` : ""}`);
+      const pendingOnboarding = ev.attendeeEmail ? onboardingByEmail.get(ev.attendeeEmail.toLowerCase()) : undefined;
+      const flag = pendingOnboarding ? ` — 🧩 onboarding call, prep from the Brain (/dashboard/onboarding)` : "";
+      lines.push(`• ${timeStr} — ${ev.summary}${who ? ` (${who})` : ""}${flag}`);
     }
   }
 

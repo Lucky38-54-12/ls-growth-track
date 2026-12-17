@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Gauge, CreditCard, Rows3, Film, Menu, X } from "lucide-react";
+import { Gauge, CreditCard, Rows3, Film, ClipboardCheck, Menu, X } from "lucide-react";
 
 // The new, deliberately minimal dashboard — only what Lucky explicitly
 // asked to pin here. Add to this list only when he says to; everything
@@ -13,6 +13,7 @@ export const COMMAND_NAV = [
   { href: "/command/payments", label: "Payments", icon: CreditCard },
   { href: "/command/pipeline", label: "Pipeline", icon: Rows3 },
   { href: "/command/organic", label: "Organic Content", icon: Film },
+  { href: "/command/onboarding", label: "Onboarding", icon: ClipboardCheck },
 ];
 
 function isActive(path: string, href: string): boolean {
