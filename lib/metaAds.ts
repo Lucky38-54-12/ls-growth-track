@@ -1,5 +1,21 @@
 const GRAPH_VERSION = "v20.0";
 
+// Meta occasionally returns a transient error on these read calls (including,
+// confusingly, a code 200 "permission" error for an account that genuinely
+// has access) — a plain retry a moment later clears it, so one hiccup
+// shouldn't show up on the Command page as "this client revoked our access."
+async function fetchGraphJson(url: string): Promise<any> {
+  let lastError: Error | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 500 * attempt));
+    const res = await fetch(url);
+    const data = await res.json();
+    if (!data.error) return data;
+    lastError = new Error(data.error.message || "Meta API error");
+  }
+  throw lastError;
+}
+
 export interface CampaignInsight {
   id: string;
   name: string;
@@ -135,10 +151,7 @@ export async function getAdCreatives(adAccountId: string, datePreset = "last_30d
   const fields = `id,name,status,campaign{name},creative{title,body,image_url,thumbnail_url,object_story_spec},insights.date_preset(${datePreset}){spend,impressions,clicks,ctr,cpc,actions,cost_per_action_type}`;
   const url = `https://graph.facebook.com/${GRAPH_VERSION}/${accountId}/ads?fields=${encodeURIComponent(fields)}&limit=200&access_token=${encodeURIComponent(token)}`;
 
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.error) throw new Error(data.error.message || "Meta API error");
-
+  const data = await fetchGraphJson(url);
   const ads: GraphAd[] = data.data || [];
 
   return ads.map((a) => {
@@ -178,9 +191,7 @@ export async function getAdInsightById(adId: string, datePreset = "last_30d"): P
   const fields = `id,name,status,campaign{name},creative{title,body,image_url,thumbnail_url,object_story_spec},insights.date_preset(${datePreset}){spend,impressions,clicks,ctr,cpc,actions,cost_per_action_type}`;
   const url = `https://graph.facebook.com/${GRAPH_VERSION}/${adId}?fields=${encodeURIComponent(fields)}&access_token=${encodeURIComponent(token)}`;
 
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.error) throw new Error(data.error.message || "Meta API error");
+  const data = await fetchGraphJson(url);
   if (!data.id) return null;
 
   const a: GraphAd = data;
@@ -227,9 +238,7 @@ export async function getAdSets(adAccountId: string): Promise<AdSetSummary[]> {
   const fields = `id,name,status,campaign{name}`;
   const url = `https://graph.facebook.com/${GRAPH_VERSION}/${accountId}/adsets?fields=${encodeURIComponent(fields)}&effective_status=["ACTIVE","PAUSED"]&limit=200&access_token=${encodeURIComponent(token)}`;
 
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.error) throw new Error(data.error.message || "Meta API error");
+  const data = await fetchGraphJson(url);
 
   return ((data.data || []) as { id: string; name: string; status: string; campaign?: { name: string } }[]).map((a) => ({
     id: a.id,
@@ -247,10 +256,7 @@ export async function getCampaignInsights(adAccountId: string, datePreset = "las
   const fields = `id,name,status,objective,insights.date_preset(${datePreset}){spend,impressions,clicks,ctr,cpc,actions,cost_per_action_type}`;
   const url = `https://graph.facebook.com/${GRAPH_VERSION}/${accountId}/campaigns?fields=${encodeURIComponent(fields)}&limit=200&access_token=${encodeURIComponent(token)}`;
 
-  const res = await fetch(url);
-  const data = await res.json();
-  if (data.error) throw new Error(data.error.message || "Meta API error");
-
+  const data = await fetchGraphJson(url);
   const campaigns: GraphCampaign[] = data.data || [];
 
   return campaigns.map((c) => {
