@@ -4,15 +4,15 @@
 export const ONBOARDING_CALL_AGENDA = [
   {
     heading: "Opening",
-    body: "Thank them for the proposal yes, keep it quick and personal. Set the frame: this call is where the content gets handed over, the proposal they already got gets signed as the contract, and they know exactly what the next four months look like so nothing catches them off guard.",
+    body: "\"Hey [name], thanks for sending the proposal back, appreciate it. Got about 20 minutes to run you through what the next four months looks like so nothing catches you off guard?\" Then: \"Quick thing first — that proposal you signed is the contract now, so from here it's all about getting this live properly.\"",
   },
   {
     heading: "The 30/60/90/120 day roadmap",
-    body: "Walk through all four stages so a quiet first month doesn't spook them. Day 30 is testing, finding which ads and offers actually get the phone ringing, a handful of leads while we figure out what works, some weeks quieter than others and that's normal. Day 60 is once we've found the winners and started pushing harder on them, leads should be steadier, first jobs from month one should be landing now. Day 90 is when it should feel repeatable, we know their cost per lead and cost per job instead of guessing, check-ins turn into a real pattern. Day 120 is when there's a track record, that's when we talk pushing budget further or going after a second offer, backed by numbers instead of a hunch. Say it straight: if month one looks quiet, that's not the point you judge this by, day 90 and day 120 is. Agree on a first results review date before hanging up.",
+    body: "\"Let me run you through the roadmap so a quiet first month doesn't worry you.\" \"Day 30's testing — a handful of leads while we figure out what's actually working.\" Make clear leads will start coming in from the first week, it's really about getting the targeting right to find better leads and people who are actually interested. \"Day 60, we've found the winners, leads should feel steadier.\" \"Day 90 it's repeatable — we know your cost per lead and cost per job.\" \"Day 120 there's a track record, that's when we talk pushing budget or going after a second offer.\" Agree on a first results review date before hanging up.",
   },
   {
     heading: "Creative process",
-    body: "Explain there's no fixed limit on revisions, we keep adjusting the creative until they're genuinely happy with it. Set the expectation that turnaround takes a few days, not same day.",
+    body: "\"We'll send some examples through of the ads, and when you're happy we'll roll them out.\"",
   },
   {
     heading: "Review the footage",
@@ -24,22 +24,22 @@ export const ONBOARDING_CALL_AGENDA = [
   },
   {
     heading: "Confirm lead tracking",
-    body: "Since leads get personally qualified before they reach the client, this is about visibility, not follow-up ownership: how should booked jobs get tracked back to the leads that produced them, and what should happen if a qualified lead doesn't answer when followed up with. Agree on where this gets logged so it's ready for the fortnightly check-in and monthly report.",
+    body: "Since leads get personally qualified before they reach the client, this is about visibility, not follow-up ownership. \"Last bit on setup — how do you want booked jobs tracked back to the leads that produced them?\" Agree on where this gets logged so it's ready for the fortnightly check-in and monthly report.",
   },
   {
     heading: "No content, no start date",
-    body: "This was already made clear on the sales call, not something to negotiate fresh here: no campaign start date gets agreed until content is actually in hand, reviewed in the step above. If it somehow still isn't in hand by this call, the only thing that gets locked in today is when they'll send it, not a launch date.",
+    body: "\"One thing to flag — we can't lock a start date till [missing content] is in. Same thing we said on the sales call. Once it lands we're straight in.\"",
   },
   {
     heading: "Objection handling",
-    body: "If they push back on waiting for creatives, explain a campaign built on weak or no creative underperforms, looks cheap, and costs them money for worse results. If they ask why results aren't instant, point back to the 30/60/90/120 roadmap already covered.",
+    body: "Only if it comes up: \"Weak creative underperforms, looks cheap, and ends up costing more than the couple days' wait does.\" \"That's what the roadmap's for — day 30's meant to be quieter while we test.\"",
   },
   {
     heading: "Lock in a recurring check-in",
-    body: "Get a day/time that actually works for them, every 2 weeks, while you're both still on the call. Tell them straight what it's for: catching up on what's working, what's not, and which jobs have actually closed from the leads they've had. Every second one of these doubles as the monthly report.",
+    body: "\"Let's catch up every 2 weeks just to see how everything's tracking along — when works for you?\" Then lock it in while you're both still on the call: \"Let's lock a recurring check-in, every two weeks. Every second one doubles as your monthly report. [Day] at [time] work?\"",
   },
   {
     heading: "Close",
-    body: "Confirm the first review date out loud. Confirm who's sending the creatives and by when. Confirm the recurring check-in day/time. If creatives are already in hand, lock in a start date now, if not, don't. Worth saying on the sales call itself too: tell them everything, content, timelines, access, gets properly reviewed and locked in at the onboarding call, so they come in expecting that.",
+    body: "\"To recap — first review's [date], you're sending [X] by [date], check-ins are every second [day] at [time]. [Start date's locked for X / no start date yet, just when you'll send through].\" \"Sorted, I'll send a recap after this.\"",
   },
 ];
