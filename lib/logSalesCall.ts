@@ -156,8 +156,13 @@ export async function logSalesCall(
   // recurring misses by frequency and cost, and only proposes a change for
   // the highest priority one that isn't a one-off. Advisory only, a failure
   // here should never block the call save that already succeeded above.
+  // Paused 2026-12-18 — Lucky locked v19 of the script as final and wants
+  // it to stay exactly as written, no further auto-applied changes. Flip
+  // SCRIPT_REVIEW_PAUSED off in Vercel env vars (on the "dashboard" project,
+  // see CLAUDE.md) to resume the standing review.
   let proposal: ScriptProposal | null = null;
   try {
+    if (process.env.SCRIPT_REVIEW_PAUSED === "true") throw new Error("script review paused");
     const { data: currentVersion } = await sb.from("sales_script_versions").select("*").eq("is_current", true).maybeSingle();
     if (currentVersion) {
       const [allCalls, { data: existingPatterns }] = await Promise.all([
