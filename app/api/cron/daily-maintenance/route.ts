@@ -15,6 +15,7 @@ import { sendWeeklyCheckinIfDue } from "@/lib/weeklyCheckin";
 import { sendLowQueueNudge } from "@/lib/callQueueNudge";
 import { checkMessengerChannelHealth, reconcileHumanTakeovers, resubscribeAllMessengerChannels, discoverNewFacebookPages } from "@/lib/leadQual/meta";
 import { checkOnboardingPhotoUploads } from "@/lib/onboardingPhotoCheck";
+import { sendPreOnboardingNudges } from "@/lib/onboardingPreCallNudge";
 import { notifySlack } from "@/lib/slackNotify";
 import { reportAutomationStatus } from "@/lib/automationStatus";
 import { checkCampaignCompletions } from "@/lib/campaignCompletion";
@@ -240,6 +241,14 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    // Runs right after the photo-upload check above so it reads the
+    // freshest photos_file_count from the same run, not yesterday's.
+    results.preOnboardingNudges = await sendPreOnboardingNudges();
+  } catch (e) {
+    results.preOnboardingNudges = { error: e instanceof Error ? e.message : "pre-onboarding nudge dispatch failed" };
+  }
+
+  try {
     results.contentIdeas = await generateWeeklyContentIdeas();
   } catch (e) {
     results.contentIdeas = { error: e instanceof Error ? e.message : "weekly content idea generation failed" };
@@ -292,7 +301,7 @@ export async function GET(req: NextRequest) {
   const failedTasks = Object.entries(results).filter(([, v]) => v && typeof v === "object" && "error" in v);
   const summary = failedTasks.length > 0
     ? `${Object.keys(results).length - failedTasks.length}/${Object.keys(results).length} tasks ok. Failed: ${failedTasks.map(([k]) => k).join(", ")}.`
-    : `All ${Object.keys(results).length} maintenance tasks ran clean (replies, sheet sync, calendar sync, health snapshot, nurture emails, stale-reply escalation, proposal/cold-call/no-show follow-ups, weekly digest, weekly check-in, lead conversion trend check, call-queue nudge, Messenger resubscribe/health, human-takeover reconciliation, onboarding photo uploads, campaign completion check, mid-month/end-of-month catch-up prep, weekly content idea generation).`;
+    : `All ${Object.keys(results).length} maintenance tasks ran clean (replies, sheet sync, calendar sync, health snapshot, nurture emails, stale-reply escalation, proposal/cold-call/no-show follow-ups, weekly digest, weekly check-in, lead conversion trend check, call-queue nudge, Messenger resubscribe/health, human-takeover reconciliation, onboarding photo uploads, pre-onboarding nudges, campaign completion check, mid-month/end-of-month catch-up prep, weekly content idea generation).`;
   await reportAutomationStatus(sb, "daily-maintenance", failedTasks.length > 0 ? "error" : "ok", summary);
 
   return NextResponse.json(results);

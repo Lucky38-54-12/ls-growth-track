@@ -328,6 +328,7 @@ export interface OnboardingClient {
   onboarding_recap_subject: string | null;
   onboarding_recap_html: string | null;
   onboarding_recap_sent_at: string | null;
+  pre_onboarding_nudge_sent_at: string | null;
 }
 
 export interface OnboardingNote {

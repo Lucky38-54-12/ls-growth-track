@@ -3,7 +3,7 @@ import { useState } from "react";
 import { OnboardingClient } from "@/lib/types";
 import { TRADES } from "@/lib/tradeList";
 import { creativeAsksFor } from "@/lib/creativeAskExamples";
-import { ONBOARDING_CALL_AGENDA as AGENDA } from "@/lib/onboardingCallAgenda";
+import { ONBOARDING_CALL_AGENDA as AGENDA, LIVE_ACCESS_CHECKLIST } from "@/lib/onboardingCallAgenda";
 import OnboardingCallRecapPanel from "./OnboardingCallRecapPanel";
 
 const L = { surface: "#ffffff", border: "#e2e8f0", text: "#0f172a", muted: "#64748b" };
@@ -18,9 +18,20 @@ export default function OnboardingCallCard({ client: initialClient }: { client: 
   const [notes, setNotes] = useState(client.onboarding_call_notes || "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [completedSteps, setCompletedSteps] = useState<string[]>(client.completed_steps || []);
 
   const alreadyDone = Boolean(client.onboarding_call_completed_at);
   const asks = creativeAsksFor(trade);
+
+  async function toggleAccessStep(key: string) {
+    const next = completedSteps.includes(key) ? completedSteps.filter((k) => k !== key) : [...completedSteps, key];
+    setCompletedSteps(next);
+    await fetch(`/api/onboarding/${client.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ completed_steps: next }),
+    });
+  }
 
   async function markDone() {
     setBusy(true);
@@ -48,7 +59,7 @@ export default function OnboardingCallCard({ client: initialClient }: { client: 
     <div style={{ background: L.surface, border: `1px solid ${L.border}`, borderRadius: 10, padding: "20px 24px", marginBottom: 20 }}>
       <h3 style={{ fontSize: 13, fontWeight: 700, color: L.text, marginBottom: 4 }}>Onboarding call</h3>
       <p style={{ fontSize: 12.5, color: L.muted, marginBottom: 14 }}>
-        Second call, after the proposal's gone out. The proposal is the contract — this is where the content gets handed over, that same document gets signed, and expectations get set.
+        Second call, after the Agreement is signed and the content-request email has gone out. This is where we review the footage they've uploaded, set up Meta/Calendar access live via screen share, and lock in expectations and launch dates.
       </p>
 
       <div style={{ background: "#f8fafc", border: `1px solid ${L.border}`, borderRadius: 7, padding: "14px 16px", marginBottom: 16 }}>
@@ -57,6 +68,19 @@ export default function OnboardingCallCard({ client: initialClient }: { client: 
           <div key={section.heading} style={{ marginBottom: i < AGENDA.length - 1 ? 12 : 0 }}>
             <div style={{ fontSize: 12.5, fontWeight: 700, color: L.text, marginBottom: 2 }}>{section.heading}</div>
             <div style={{ fontSize: 12.5, color: L.text, lineHeight: 1.6 }}>{section.body}</div>
+            {section.heading.startsWith("4.") && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
+                {LIVE_ACCESS_CHECKLIST.map((item) => {
+                  const checked = completedSteps.includes(item.key);
+                  return (
+                    <label key={item.key} style={{ display: "flex", alignItems: "center", gap: 8, cursor: alreadyDone ? "default" : "pointer" }}>
+                      <input type="checkbox" checked={checked} disabled={alreadyDone} onChange={() => toggleAccessStep(item.key)} />
+                      <span style={{ fontSize: 12.5, color: checked ? "#15803d" : L.text, textDecoration: checked ? "line-through" : "none" }}>{item.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
           </div>
         ))}
       </div>
