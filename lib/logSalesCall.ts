@@ -103,6 +103,7 @@ export async function logSalesCall(
           notes: parsed.deal_terms,
           decision_status: "ready",
           sales_call_id: data.id,
+          trade: lead?.trade || null,
         })
         .select()
         .single();
@@ -117,14 +118,16 @@ export async function logSalesCall(
             createOnboardingSocialFolder(effectiveBusinessName || "Client"),
             findOrCreateLqClient(sb, effectiveBusinessName, effectiveEmail, lead?.phone || null),
           ]);
-          const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || "https://app.lsgrowth.agency";
-          const connectUrl = `${appUrl}/connect/${lqClientId}`;
+          // lqClientId is still created here (used by ClientAccountsPanel and
+          // the live onboarding-call Calendar/Page/Ads Manager walkthrough) —
+          // just no longer linked from this email, which is content-only now.
           const { subject, html } = buildKickoffEmail({
             clientName: lead?.contact_name || parsed.prospect_name || "there",
             company: effectiveBusinessName || "your business",
-            connectUrl,
             photosFolderUrl,
             whatsappNumber: process.env.WHATSAPP_NUMBER || "",
+            trade: lead?.trade || null,
+            exampleContentFolderUrl: process.env.EXAMPLE_CONTENT_FOLDER_URL || null,
           });
           // Auto-sent, same as the recap — this only fires once a deal is
           // actually agreed (the agreementUrl && effectiveEmail gate above),

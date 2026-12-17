@@ -19,10 +19,11 @@ export const CREATIVE_ASK_EXAMPLES: Record<string, string[]> = {
     "Photos of finishing details (tiling, joinery, paint) close up",
   ],
   "Cleaning": [
-    "Before and after photos of a clean (same room, same angle)",
-    "Short video of the team actually cleaning",
-    "A customer testimonial or a screenshot of a good review",
-    "Photos of the team/van with branding visible",
+    "Before and after photos of a clean, same spot, same angle",
+    "Before and after video clips of a clean too, not just photos",
+    "Short clips of the team actually cleaning, around 10 seconds each, a few different angles of different spots",
+    "Wear your company's cleaning t-shirt or branded gear while filming",
+    "Two short talk-to-camera intro clips, different background each time: \"Hey [city] home owners, I'm [name] from [company]\" then a line on what you're doing that day, e.g. \"Today we're cleaning this stunning home in [area]\", hold some cleaning equipment in one of them",
   ],
   "Roofing": [
     "Before and after roof photos",

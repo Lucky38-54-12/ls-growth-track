@@ -15,12 +15,20 @@ export const ONBOARDING_CALL_AGENDA = [
     body: "Explain there's no fixed limit on revisions, we keep adjusting the creative until they're genuinely happy with it. Set the expectation that turnaround takes a few days, not same day.",
   },
   {
-    heading: "What we need from them",
-    body: "Say it plainly: their ads only look as premium and established as the content behind them. Stock or generic creative is exactly why a business ends up unhappy with how its ads represent it. Go through the trade-specific creative list below — real photos, video, testimonials, branding, nothing borrowed.",
+    heading: "Review the footage",
+    body: "By this point content should already be in hand, told on the sales call and sent through again on the content-request email, so this isn't an ask, it's a check. Go through what they've actually sent against the trade-specific creative list, confirm it's real and usable, and flag anything missing, wrong angle, or unusable so they know exactly what to redo or send through before anything gets built.",
+  },
+  {
+    heading: "Confirm the advertising offer",
+    body: "Pin down exactly what's being advertised before building anything: which services are most profitable, which they actually want more bookings for, any service to avoid advertising altogether, their average job value, the locations they service, and any customer type they don't want. This should mostly confirm what came out on the sales call, if something's changed, catch it here, not after creatives are built.",
+  },
+  {
+    heading: "Confirm lead tracking",
+    body: "Since leads get personally qualified before they reach the client, this is about visibility, not follow-up ownership: how should booked jobs get tracked back to the leads that produced them, and what should happen if a qualified lead doesn't answer when followed up with. Agree on where this gets logged so it's ready for the fortnightly check-in and monthly report.",
   },
   {
     heading: "No content, no start date",
-    body: "This is the one that matters most. Do not agree to a campaign start date on this call unless the content is already in hand. If it isn't, the only thing that gets locked in today is when they'll send it, not a launch date. A date only gets set once creatives are actually received.",
+    body: "This was already made clear on the sales call, not something to negotiate fresh here: no campaign start date gets agreed until content is actually in hand, reviewed in the step above. If it somehow still isn't in hand by this call, the only thing that gets locked in today is when they'll send it, not a launch date.",
   },
   {
     heading: "Objection handling",
@@ -32,6 +40,6 @@ export const ONBOARDING_CALL_AGENDA = [
   },
   {
     heading: "Close",
-    body: "Confirm the first review date out loud. Confirm who's sending the creatives and by when. Confirm the recurring check-in day/time. If creatives are already in hand, lock in a start date now — if not, don't.",
+    body: "Confirm the first review date out loud. Confirm who's sending the creatives and by when. Confirm the recurring check-in day/time. If creatives are already in hand, lock in a start date now, if not, don't. Worth saying on the sales call itself too: tell them everything, content, timelines, access, gets properly reviewed and locked in at the onboarding call, so they come in expecting that.",
   },
 ];
