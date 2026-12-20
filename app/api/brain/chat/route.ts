@@ -8,7 +8,7 @@ import { BrainAttachment, MAX_ATTACHMENTS_PER_MESSAGE } from "@/lib/brainAttachm
 import { createDocFromMarkedText } from "@/lib/googleDocs";
 import { findUpcomingEventsByQuery } from "@/lib/calendar";
 import { logSalesCall } from "@/lib/logSalesCall";
-import { prepSalesCall } from "@/lib/prepSalesCall";
+import { prepSalesCallStandalone } from "@/lib/standaloneCallPrep";
 import { prepOnboardingCall } from "@/lib/prepOnboardingCall";
 import { generateAndSaveCampaignBrief } from "@/lib/campaignBrief";
 import { AD_LEARNING_CONFIDENCE, AdLearningConfidence } from "@/lib/adLearnings";
@@ -360,11 +360,13 @@ async function resolveDraft(
   if (draft.kind === "call_prep") {
     const callPrep = draft.callPrep || {};
 
-    // Same shared-logic reasoning as log_call — lib/prepSalesCall.ts is the
-    // exact function the "Call Prep" tab's generate button calls, then the
-    // doc gets created the same way that tab's "Create Doc" button does.
+    // Same shared-logic reasoning as log_call — lib/standaloneCallPrep.ts's
+    // prepSalesCallStandalone is the exact function the "Call Prep" tab's
+    // generate button calls, then the doc gets created the same way that
+    // tab's "Create Doc" button does. This reads the locked standalone
+    // sales script, not the retired sales_script_versions chain.
     try {
-      const prep = await prepSalesCall(sb, callPrep.notes?.trim() || "");
+      const prep = await prepSalesCallStandalone(sb, callPrep.notes?.trim() || "");
       const title = `Call Prep — ${prep.businessName || prep.prospectName || "Prospect"}`;
       const url = await createDocFromMarkedText(title, prep.tailoredScript);
       const workOnsLine = prep.topWorkOns.length ? `\nWatch yourself on: ${prep.topWorkOns.join("; ")}` : "";

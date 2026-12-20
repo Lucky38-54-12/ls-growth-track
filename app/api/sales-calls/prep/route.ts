@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createSupabaseClient } from "@/lib/supabase";
-import { prepSalesCall } from "@/lib/prepSalesCall";
+import { prepSalesCallStandalone } from "@/lib/standaloneCallPrep";
 
 export const dynamic = "force-dynamic";
 
@@ -15,11 +15,11 @@ export async function POST(req: NextRequest) {
 
   const sb = createSupabaseClient();
   try {
-    const prep = await prepSalesCall(sb, notes || "");
+    const prep = await prepSalesCallStandalone(sb, notes || "");
     return NextResponse.json(prep);
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
-    const status = message === "No master script found yet." ? 404 : 502;
+    const status = message === "No standalone sales script found yet." ? 404 : 502;
     return NextResponse.json({ error: message }, { status });
   }
 }

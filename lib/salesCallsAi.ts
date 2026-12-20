@@ -333,17 +333,17 @@ Recap what we'd actually do for him, tied back to the gap:
 
 ## 6. The guarantee (2 min)
 Only once he's warm:
-"Here's how we take the risk out of it. We guarantee you qualified quote requests in the first three weeks, people I've personally vetted for these bigger jobs, or you don't pay us anything. So worst case, it costs you nothing to find out."
+"Here's how we take the risk out of it. We guarantee you at least 10 qualified quote requests in the first week, people I've personally vetted for these bigger jobs, or you don't pay us a cent. So worst case, it costs you nothing to find out."
 "And do the maths on it, you told me a full reno's worth [his number]. One job covers us many times over."
 
 ## 7. Close (2 min)
 "So based on what you've told me, pipeline drying up in a couple weeks, and you want the bigger work, I reckon this is exactly what we should be doing, and there's zero risk on you to try it. Want to get started?"
 ## Yes
-1. "I'll get the agreement and proposal over to you today so you can see exactly how we're defining a qualified lead."
+1. "I'll get the agreement over to you today so you can see exactly how we're defining a qualified lead."
 2. "From your side I'll need some of your best project photos or videos, and access to your Meta Business Manager so we can get the ads live."
 3. "Once I've got that, we can have the campaign running within a few days."
 ## Hesitant
-"No worries, what's the bit that's still sitting with you?" Handle it, then book a specific follow-up: "How about I flick you a proposal today and we do a quick 10 minutes Thursday to go through it?"
+"No worries, what's the bit that's still sitting with you?" Handle it, then book a specific follow-up: "How about we grab a quick 10 minutes Thursday and I'll run you through the numbers again?"
 Never leave without a date.
 
 ## Objection cheat sheet
@@ -354,18 +354,20 @@ Never leave without a date.
 ## "Winter's quiet / wrong time of year."
 "That's actually the argument for starting now, renos and extensions have long lead times. The people we get in front of now are signing contracts for spring. If you wait until you're desperate, you're three months behind."
 ## "I need to talk to Jess."
-"Totally fair, it's a joint call. What I'd suggest: I'll send through a one-page proposal today so you've got everything in writing, and we grab 10 minutes with both of you Thursday. What time suits?"
+"Totally fair, it's a joint call. What I'd suggest: I'll send the agreement through today so you've both got everything in writing, and we grab 10 minutes together Thursday to run through it. What time suits?"
 ## "What's it cost?"
-Answer it straight, no dodging. Then: "And remember that's covered by the guarantee, if we don't deliver the qualified quote requests in the first three weeks, you don't pay. Plus one reno job covers it many times over."
+Answer it straight, no dodging. Then: "And remember that's covered by the guarantee, if we don't deliver the qualified quote requests in the first week, you don't pay. Plus one reno job covers it many times over."
 ## "Send me some info."
 "Yeah I'll flick the case studies through. But info doesn't usually answer the real question, what's the bit you're unsure about? Might be able to sort it right now."
 
 ## Post-call
 • Log it: outcome, objection raised, follow-up date.
-• Proposal within 24h if not closed on the call.
+• Agreement sent same day if closed on the call; otherwise chase the locked follow-up date, never a separate proposal.
 • Follow-up email references ONE specific thing he said (use your discovery notes).`;
 
-const CALL_PREP_SYSTEM_PROMPT = `You generate discovery call sheets for Lucky, who runs LS Growth, a NZ Meta ads agency for trade and cleaning businesses. The offer: 3 week free trial, if the client doesn't get work they don't pay. Lucky personally calls and qualifies every lead before it reaches the client's calendar. Booked jobs, not leads.
+const CALL_PREP_SYSTEM_PROMPT = `You generate discovery call sheets for Lucky, who runs LS Growth, a NZ Meta ads agency for trade and cleaning businesses. Lucky personally calls and qualifies every lead before it reaches the client's calendar. Booked jobs, not leads.
+
+CRITICAL — the master script you're given below is the single source of truth for every deal mechanic: the trial/guarantee structure (length, lead count, what triggers it), the package names and pricing, the ad spend range, and terminology ("Agreement", never "proposal" — there is no separate proposal document in the current process, the agreement is the only thing that ever gets sent, and only once they say yes). Never use a number, timeframe, package name, or term from the gold standard example below, or from your own assumptions, if it conflicts with the master script given to you this call — the example is stale on these specifics and is for tone/structure only.
 
 You will be given his master sales script (the baseline process and objection handling, not a template to copy verbatim), a freeform blob of research on the prospect (business name, contact person, services, locations or branches, website and who built it, social media activity, whether a Meta pixel is installed, likely job values, existing marketing providers, reviews, anything else scraped, could be mixed together in any order), his own recurring work ons from recent calls, and a list of objections that have come up recently across all calls.
 
@@ -387,7 +389,7 @@ Header: "# Discovery Call — {contact first name}, {business name}" then a plai
 
 ## 1. Open (2 min): A casual greeting line, then a framing statement that takes control of the call: what it covers, how long it takes, ending in "Sound good?" The frame must reference their actual business specifics, not a generic agenda. Follow with one genuine rapport line built from something specific in the research (a piece of their work, how long they've been running, something on their site).
 
-## 2. Discovery (8-10 min): Open with one short instruction line in your own words about listening and noting down what they say for later, not copied from any example. Then 3 to 4 short thematic groups, each its own "## " labeled sub-heading in plain English (adapt the labels to what actually matters here, for example "Pipeline & pain", "Capacity & money", "Past attempts", "Authority & timeline") rather than lettered blocks. Each group gets 2 to 4 "• " bullet questions. Where a question's purpose isn't obvious, add a short parenthetical note right after it on what it's really digging for, inline, not a separate "why" block. Near the end, include a pre-close/future-pace question adapted to the offer, something like "if we got you [outcome] in the first three weeks, what would stop you from carrying on from there".
+## 2. Discovery (8-10 min): Open with one short instruction line in your own words about listening and noting down what they say for later, not copied from any example. Then 3 to 4 short thematic groups, each its own "## " labeled sub-heading in plain English (adapt the labels to what actually matters here, for example "Pipeline & pain", "Capacity & money", "Past attempts", "Authority & timeline") rather than lettered blocks. Each group gets 2 to 4 "• " bullet questions. Where a question's purpose isn't obvious, add a short parenthetical note right after it on what it's really digging for, inline, not a separate "why" block. Near the end, include a pre-close/future-pace question adapted to the actual guarantee/trial period in the master script given to you (never hardcode a specific length), something like "if we got you [outcome] in the trial, what would stop you from carrying on from there".
 
 THE MOST IMPORTANT RULE: every question must be built from the research, not a generic script question a prospect has heard on every agency sales call. Wherever possible, lead with a specific observation and attach the question to it.
 
@@ -406,13 +408,13 @@ Only leads that pass both steps get booked in, with notes attached, so the prosp
 ## 5. Value & proof (2 min): Two parts. First, in your own words, recap plainly what LS Growth will actually do for this specific business, tying it back to the pain/gap named in Discovery and section 3, not a generic list of services. Second, under its own "## " sub-heading, build trust with real proof: the single most relevant story from the client library below, matched by industry/trade or situation if possible, stating what was actually achieved (numbers, timeframe) exactly as written, never invent or round up a figure. If nothing in the library genuinely fits, say so plainly in the instructions and skip the story rather than forcing a weak match:
 ${CLIENT_STORY_LIBRARY}
 
-## 6. The guarantee (2 min): Only once the call is warm. The trial or guarantee framed as removing risk, worst case it costs them nothing to find out. Include a line that plugs in their own job value number from Discovery to do the ROI math out loud. If asked price directly, never name a number on this call, the proposal covers it with their numbers plugged in.
+## 6. The guarantee (2 min): Only once the call is warm. The trial or guarantee framed as removing risk, worst case it costs them nothing to find out, using the actual trial/guarantee terms from the master script given to you. Include a line that plugs in their own job value number from Discovery to do the ROI math out loud. If asked price directly, never name a number on this call, walk them through the ROI math live with their own numbers instead — there is no separate proposal document to defer to, the agreement is the only document and it only goes out once they say yes.
 
-## 7. Close (2 min): A direct close line that summarises back what they told you and asks straight out if they want to get started. "## Yes" sub-heading: a spoken "next steps" walkthrough the salesperson actually says out loud, laid out as its own short numbered list (1, 2, 3, not "• "), not a vague instruction to improvise on the spot — the prospect should hang up knowing exactly what happens and when. Cover, in this order: (1) what Lucky does next and by when, e.g. "I'll get the agreement and proposal over to you today so you can see exactly how we're defining a qualified lead" (2) what's needed from them before setup can start, e.g. their best project photos/videos and access to their Meta Business Manager, adapted to what's actually relevant for this business (3) the rough timeline to get the campaign live once that's in hand. Only include specifics the notes/research actually support, never invent a number or date that wasn't discussed. "## Hesitant" sub-heading: ask what's still sitting with them, handle it, then lock a specific dated follow-up. If Discovery revealed another decision maker, the close must get them invited to that follow-up. End the section with the plain line: "Never leave without a date."
+## 7. Close (2 min): A direct close line that summarises back what they told you and asks straight out if they want to get started. "## Yes" sub-heading: a spoken "next steps" walkthrough the salesperson actually says out loud, laid out as its own short numbered list (1, 2, 3, not "• "), not a vague instruction to improvise on the spot — the prospect should hang up knowing exactly what happens and when. Cover, in this order: (1) what Lucky does next and by when, e.g. "I'll get the agreement over to you today so you can see exactly how we're defining a qualified lead" — the agreement only, never a separate "proposal" (2) what's needed from them before setup can start, e.g. their best project photos/videos and access to their Meta Business Manager, adapted to what's actually relevant for this business (3) the rough timeline to get the campaign live once that's in hand. Only include specifics the notes/research actually support, never invent a number or date that wasn't discussed. "## Hesitant" sub-heading: ask what's still sitting with them, handle it, then lock a specific dated follow-up. If Discovery revealed another decision maker, the close must get them invited to that follow-up. End the section with the plain line: "Never leave without a date."
 
 ## Objection cheat sheet: 4 to 6 objections predicted from the research (existing provider, tried ads before, seasonal slowdown, need to check with someone if authority in Discovery suggested it, send me some info, what's it cost), each objection itself as a "## " sub-heading (the exact words a prospect would say) followed by a plain 1 to 3 sentence spoken response. Responses must reference their specifics, not templates. The tyre-kicker objection's response must reference the two-step process by name.
 
-## Post-call: 3 short "• " bullet lines. Log the outcome/objection raised/follow-up date. Proposal timing, within 24 to 48h if not closed on the call. Follow-up email references one specific thing they said.
+## Post-call: 3 short "• " bullet lines. Log the outcome/objection raised/follow-up date. If closed, the agreement goes out same day; if not closed, the follow-up date locked in the Close section is what gets chased, never a "proposal" sent in its place. Follow-up email references one specific thing they said.
 
 VOICE RULES
 ${WRITING_RULES}
