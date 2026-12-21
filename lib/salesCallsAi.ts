@@ -42,14 +42,14 @@ Extract these fields from the summary:
 - call_date: the date of the call if mentioned, in YYYY-MM-DD format. If not mentioned, use today's date given below.
 - prospect_name: the prospect's first name.
 - business_name: the name of the prospect's trade business.
-- outcome: exactly one of "closed" (they signed up or agreed to pay), "follow_up" (a specific next call or action was booked), "undecided" (call ended with no clear next step and no decision), "dead" (they said no or are clearly not interested).
+- outcome: exactly one of "closed" (they signed up or agreed to pay, including agreeing to receive and sign the actual agreement/contract after Lucky named a specific package and price), "follow_up" (a specific next call or action was booked), "undecided" (call ended with no clear next step and no decision), "dead" (they said no or are clearly not interested).
 - main_objection: the main hesitation or pushback the prospect raised, in one plain sentence. Empty string if none came up.
 - next_step_booked: true only if a specific next step was actually locked in (a date, a time, a concrete action both sides agreed to). False for anything vague like "I will think about it" or "call me sometime".
 - next_step_detail: what that next step actually is, in one plain sentence. Empty string if next_step_booked is false.
 - went_well: one or two short sentences on what Lucky did well on this call, from Lucky's side.
 - work_ons: one or two short sentences on what Lucky should do differently next time, from Lucky's side. Be honest and specific, not generic.
-- deal_agreed: true only if the prospect actually agreed to move forward and pay for LS Growth's services on this call — a real yes with terms discussed, not "sounds interesting" or "send me more info". False for anything short of that, including a booked follow-up call.
-- deal_terms: if deal_agreed is true, everything actually agreed on: services included, pricing/fees, payment structure (trial period, deposit, monthly fee, whatever was actually said), start date, and any conditions mentioned. Write it as plain notes, not a contract. Empty string if deal_agreed is false.
+- deal_agreed: true if Lucky named a specific package/plan and price (and usually the trial/guarantee terms) and the prospect agreed to move forward on it, even if their actual wording was soft or conditional ("yeah, send it through and I'll go through it", "send me an email and I'll sign it", "sounds good, send the agreement") — that IS a real yes once a concrete offer was made and accepted, this is how LS Growth's own process works (the agreement goes out immediately after a verbal yes, it's not a separate pre-close step). Only false if either no specific package/price was actually named on the call, or the prospect's response was a genuine brush-off with no offer having been made yet ("sounds interesting, send me some general info so I can think about whether to even have this conversation"). The test is whether a specific offer existed and was accepted, not how enthusiastic the wording sounds.
+- deal_terms: if deal_agreed is true, everything actually agreed on: which package/plan by name, the price, services included, ad spend range, trial/guarantee terms, start date, and any conditions mentioned (e.g. content still needed, decision pending someone else). Write it as plain notes, not a contract. Empty string if deal_agreed is false.
 
 ${WRITING_RULES}
 
