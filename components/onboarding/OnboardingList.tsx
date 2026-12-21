@@ -73,7 +73,7 @@ export default function OnboardingList({ clients, callsById = {} }: { clients: O
         return (
           <Link
             key={client.id}
-            href={`/dashboard/sales-calls/onboarding/${client.id}`}
+            href={`/command/onboarding/${client.id}`}
             className="row-hover"
             style={{ display: "flex", alignItems: "center", gap: 14, padding: "14px 18px", borderBottom: `1px solid ${L.border}`, textDecoration: "none", color: "inherit", flexWrap: "wrap" }}
           >
