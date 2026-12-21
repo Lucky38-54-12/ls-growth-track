@@ -8,6 +8,7 @@ import ClientCallPanel from "@/components/salesCalls/ClientCallPanel";
 import KickoffEmailCard from "@/components/salesCalls/KickoffEmailCard";
 import HandoverPanel from "@/components/onboarding/HandoverPanel";
 import OnboardingCallCard from "@/components/onboarding/OnboardingCallCard";
+import AgreementCard from "@/components/onboarding/AgreementCard";
 
 export const revalidate = 0;
 
@@ -34,6 +35,7 @@ export default async function OnboardingDetailPage({ params }: { params: { id: s
             <ClientCallPanel call={call as SalesCall} />
           </div>
         )}
+        <AgreementCard agreementStatus={(call as SalesCall | null)?.agreement_status} agreementDocUrl={(call as SalesCall | null)?.agreement_doc_url} />
         <HandoverPanel client={client as OnboardingClient} />
         <KickoffEmailCard client={client as OnboardingClient} />
         <OnboardingCallCard client={client as OnboardingClient} />
