@@ -7,6 +7,10 @@ import { createSupabaseClient } from "./supabase";
 
 const FROM = `Lucky <${process.env.GMAIL_USER}>`;
 const ZOHO_FROM = `Lucky <${process.env.ZOHO_EMAIL_USER}>`;
+// lucky@lsgrowth.agency's own Google Workspace mailbox (added 2026-12-22) —
+// onboarding/recap emails send from here now instead of the lsgrowthagency.co@gmail.com
+// drafting account, so the From header actually matches the real address.
+const LUCKY_FROM = `Lucky <${process.env.LUCKY_EMAIL_USER}>`;
 // GMAIL_USER is actually lsgrowthagency.co@gmail.com (the IMAP/drafting
 // account), not Lucky's own inbox — bccing these per-lead sends there meant
 // he never actually saw a copy of them anywhere he checks. Hardcoded
@@ -110,6 +114,16 @@ function getZohoTransport() {
   });
 }
 
+function getLuckyTransport() {
+  return nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.LUCKY_EMAIL_USER,
+      pass: process.env.LUCKY_EMAIL_APP_PASSWORD,
+    },
+  });
+}
+
 // Returns Resend's own id for the send so callers can stash it on the
 // email_sends row — the /api/webhooks/resend route matches a later
 // delivered/bounced/complained event back to that row by this id.
@@ -192,10 +206,16 @@ export async function sendFreeformEmail(
   body: string,
   inReplyTo?: string,
   references?: string,
-  account: MailAccount = "gmail",
+  // Defaults to "lucky" (lucky@lsgrowth.agency's own Google Workspace
+  // mailbox), not "gmail" (lsgrowthagency.co@gmail.com) — every automated
+  // onboarding/recap caller that doesn't pass an account explicitly (kickoff
+  // email, onboarding-call recap, sales-call recap, call-followup) now sends
+  // from Lucky's real address. The Inbox compose route still passes "gmail"
+  // or "zoho" explicitly via its own account picker, unaffected by this.
+  account: MailAccount = "lucky",
 ) {
-  const transport = account === "zoho" ? getZohoTransport() : getTransport();
-  const from = account === "zoho" ? ZOHO_FROM : FROM;
+  const transport = account === "zoho" ? getZohoTransport() : account === "lucky" ? getLuckyTransport() : getTransport();
+  const from = account === "zoho" ? ZOHO_FROM : account === "lucky" ? LUCKY_FROM : FROM;
   const isHtml = /<[a-z][\s\S]*>/i.test(body);
   const html = isHtml
     ? body

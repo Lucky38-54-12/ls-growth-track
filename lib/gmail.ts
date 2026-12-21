@@ -2,17 +2,26 @@ import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import MailComposer from "nodemailer/lib/mail-composer";
 
-export type MailAccount = "gmail" | "zoho";
+// "lucky" is lucky@lsgrowth.agency itself, a real Google Workspace mailbox
+// (added 2026-12-22) — distinct from "gmail" (GMAIL_USER, actually
+// lsgrowthagency.co@gmail.com, the IMAP/drafting account, see lib/email.ts).
+// Automated onboarding/recap emails send from this account now so the From
+// header actually matches the address Lucky wants them coming from.
+export type MailAccount = "gmail" | "zoho" | "lucky";
 
 const ACCOUNTS: Record<MailAccount, { host: string; user: string; pass: string }> = {
   gmail: { host: "imap.gmail.com", user: process.env.GMAIL_USER!, pass: process.env.GMAIL_APP_PASSWORD! },
   zoho: { host: "imap.zoho.com.au", user: process.env.ZOHO_EMAIL_USER!, pass: process.env.ZOHO_EMAIL_APP_PASSWORD! },
+  lucky: { host: "imap.gmail.com", user: process.env.LUCKY_EMAIL_USER!, pass: process.env.LUCKY_EMAIL_APP_PASSWORD! },
 };
 
-// Gmail and Zoho use different names for the same special folders.
+// Gmail and Zoho use different names for the same special folders. Google
+// Workspace mail (the "lucky" account) uses the same folder names as plain
+// Gmail since it's the same underlying infrastructure.
 export const SPECIAL_FOLDERS: Record<MailAccount, { sent: string; trash: string; archive: string; drafts: string }> = {
   gmail: { sent: "[Gmail]/Sent Mail", trash: "[Gmail]/Trash", archive: "[Gmail]/All Mail", drafts: "[Gmail]/Drafts" },
   zoho: { sent: "Sent", trash: "Trash", archive: "Archive", drafts: "Drafts" },
+  lucky: { sent: "[Gmail]/Sent Mail", trash: "[Gmail]/Trash", archive: "[Gmail]/All Mail", drafts: "[Gmail]/Drafts" },
 };
 
 export interface InboxMessage {
